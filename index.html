@@ -187,10 +187,9 @@
             
             <div class="toolbar-section">
                 <h2>工具</h2>
-                <button class="tool-btn active" id="selectTool">选择工具</button>
                 <button class="tool-btn" id="addNodeTool">添加节点</button>
                 <button class="tool-btn" id="addEdgeTool">连接节点</button>
-                <button class="tool-btn" id="panTool">平移画布</button>
+                <button class="tool-btn active" id="panTool">平移画布</button>
                 <button class="tool-btn" id="deleteTool">删除元素</button>
             </div>
             
@@ -235,7 +234,7 @@
             <div class="toolbar-section instructions">
                 <h3>使用说明</h3>
                 <ul>
-                    <li>选择工具：点击选择节点或边，拖拽移动节点</li>
+                    <li>按数字键1：选择模式（点击选择节点或边，拖拽移动节点）</li>
                     <li>添加节点：点击画布创建新节点</li>
                     <li>连接节点：从一个节点拖拽到另一个节点创建边</li>
                     <li>平移画布：拖拽画布平移，滚轮缩放</li>
@@ -246,7 +245,7 @@
         
         <div class="canvas-container">
             <canvas id="graphCanvas"></canvas>
-            <div class="status-bar" id="statusBar">模式: 选择工具</div>
+            <div class="status-bar" id="statusBar">模式: 平移画布</div>
             <div class="zoom-controls">
                 <button class="zoom-btn" id="zoomIn">+</button>
                 <button class="zoom-btn" id="zoomOut">−</button>
@@ -258,7 +257,7 @@
     <script>
         // 状态管理
         const state = {
-            currentTool: 'select',
+            currentTool: 'pan',
             nodes: [],
             edges: [],
             selectedNode: null,
@@ -282,7 +281,6 @@
 
         // 工具按钮
         const tools = {
-            select: document.getElementById('selectTool'),
             addNode: document.getElementById('addNodeTool'),
             addEdge: document.getElementById('addEdgeTool'),
             pan: document.getElementById('panTool'),
@@ -524,10 +522,12 @@
             
             // 更新按钮状态
             Object.keys(tools).forEach(key => {
-                if (key === tool) {
-                    tools[key].classList.add('active');
-                } else {
-                    tools[key].classList.remove('active');
+                if (tools[key]) {
+                    if (key === tool) {
+                        tools[key].classList.add('active');
+                    } else {
+                        tools[key].classList.remove('active');
+                    }
                 }
             });
             
