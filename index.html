@@ -1,0 +1,1001 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>关系图谱可视化工具</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: #f5f5f5;
+            overflow: hidden;
+        }
+
+        .container {
+            display: flex;
+            height: 100vh;
+        }
+
+        .toolbar {
+            width: 250px;
+            background-color: #ffffff;
+            box-shadow: 2px 0 5px rgba(0, 0, 0, 0.1);
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+        }
+
+        .toolbar h1 {
+            font-size: 1.5rem;
+            color: #333;
+            margin-bottom: 10px;
+            text-align: center;
+        }
+
+        .toolbar-section {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        .toolbar-section h2 {
+            font-size: 1rem;
+            color: #555;
+            margin-bottom: 5px;
+            padding-bottom: 5px;
+            border-bottom: 1px solid #eee;
+        }
+
+        .tool-btn {
+            padding: 10px;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 0.9rem;
+            transition: all 0.2s;
+            background-color: #f0f0f0;
+            color: #333;
+        }
+
+        .tool-btn:hover {
+            background-color: #e0e0e0;
+        }
+
+        .tool-btn.active {
+            background-color: #4CAF50;
+            color: white;
+        }
+
+        .node-properties {
+            display: none;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        .node-properties.active {
+            display: flex;
+        }
+
+        .property-item {
+            display: flex;
+            flex-direction: column;
+            gap: 5px;
+        }
+
+        .property-item label {
+            font-size: 0.9rem;
+            color: #555;
+        }
+
+        .property-item input {
+            padding: 8px;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            font-size: 0.9rem;
+        }
+
+        .color-picker {
+            height: 40px;
+            width: 100%;
+            padding: 0;
+            border: none;
+            cursor: pointer;
+        }
+
+        .canvas-container {
+            flex: 1;
+            position: relative;
+            overflow: hidden;
+        }
+
+        canvas {
+            display: block;
+            cursor: default;
+        }
+
+        .status-bar {
+            position: absolute;
+            bottom: 10px;
+            left: 10px;
+            background-color: rgba(0, 0, 0, 0.7);
+            color: white;
+            padding: 5px 10px;
+            border-radius: 4px;
+            font-size: 0.8rem;
+        }
+
+        .zoom-controls {
+            position: absolute;
+            bottom: 10px;
+            right: 10px;
+            display: flex;
+            flex-direction: column;
+            gap: 5px;
+        }
+
+        .zoom-btn {
+            width: 40px;
+            height: 40px;
+            border: none;
+            border-radius: 5px;
+            background-color: rgba(255, 255, 255, 0.9);
+            box-shadow: 0 2px 5px rgba(0, 0, 0, 0.2);
+            cursor: pointer;
+            font-size: 1.2rem;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            transition: all 0.2s;
+        }
+
+        .zoom-btn:hover {
+            background-color: #f0f0f0;
+        }
+
+        .instructions {
+            background-color: #f9f9f9;
+            padding: 10px;
+            border-radius: 5px;
+            font-size: 0.8rem;
+            color: #666;
+            line-height: 1.4;
+        }
+
+        .instructions h3 {
+            font-size: 0.9rem;
+            margin-bottom: 5px;
+            color: #555;
+        }
+
+        .instructions ul {
+            list-style-type: disc;
+            padding-left: 20px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="toolbar">
+            <h1>关系图谱</h1>
+            
+            <div class="toolbar-section">
+                <h2>工具</h2>
+                <button class="tool-btn active" id="selectTool">选择工具</button>
+                <button class="tool-btn" id="addNodeTool">添加节点</button>
+                <button class="tool-btn" id="addEdgeTool">连接节点</button>
+                <button class="tool-btn" id="panTool">平移画布</button>
+                <button class="tool-btn" id="deleteTool">删除元素</button>
+            </div>
+            
+            <div class="toolbar-section">
+                <h2>节点属性</h2>
+                <div class="node-properties" id="nodeProperties">
+                    <div class="property-item">
+                        <label for="nodeName">节点名称</label>
+                        <input type="text" id="nodeName" placeholder="输入节点名称">
+                    </div>
+                    <div class="property-item">
+                        <label for="nodeColor">节点颜色</label>
+                        <input type="color" id="nodeColor" value="#3498db" class="color-picker">
+                    </div>
+                    <div class="property-item">
+                        <label for="nodeRadius">节点大小</label>
+                        <input type="range" id="nodeRadius" min="20" max="60" value="30">
+                    </div>
+                </div>
+                <p style="font-size: 0.8rem; color: #888;" id="selectNodeHint">选择一个节点以编辑属性</p>
+            </div>
+            
+            <div class="toolbar-section">
+                <h2>边属性</h2>
+                <div class="node-properties" id="edgeProperties">
+                    <div class="property-item">
+                        <label for="edgeLabel">边标签</label>
+                        <input type="text" id="edgeLabel" placeholder="输入边标签">
+                    </div>
+                    <div class="property-item">
+                        <label for="edgeColor">边颜色</label>
+                        <input type="color" id="edgeColor" value="#95a5a6" class="color-picker">
+                    </div>
+                    <div class="property-item">
+                        <label for="edgeWidth">边宽度</label>
+                        <input type="range" id="edgeWidth" min="1" max="10" value="2">
+                    </div>
+                </div>
+                <p style="font-size: 0.8rem; color: #888;" id="selectEdgeHint">选择一条边以编辑属性</p>
+            </div>
+            
+            <div class="toolbar-section instructions">
+                <h3>使用说明</h3>
+                <ul>
+                    <li>选择工具：点击选择节点或边，拖拽移动节点</li>
+                    <li>添加节点：点击画布创建新节点</li>
+                    <li>连接节点：从一个节点拖拽到另一个节点创建边</li>
+                    <li>平移画布：拖拽画布平移，滚轮缩放</li>
+                    <li>删除元素：点击选择要删除的元素</li>
+                </ul>
+            </div>
+        </div>
+        
+        <div class="canvas-container">
+            <canvas id="graphCanvas"></canvas>
+            <div class="status-bar" id="statusBar">模式: 选择工具</div>
+            <div class="zoom-controls">
+                <button class="zoom-btn" id="zoomIn">+</button>
+                <button class="zoom-btn" id="zoomOut">−</button>
+                <button class="zoom-btn" id="resetZoom">⟲</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // 状态管理
+        const state = {
+            currentTool: 'select',
+            nodes: [],
+            edges: [],
+            selectedNode: null,
+            selectedEdge: null,
+            pan: { x: 0, y: 0 },
+            zoom: 1,
+            isDragging: false,
+            dragStart: { x: 0, y: 0 },
+            connectingFrom: null,
+            mousePos: { x: 0, y: 0 }
+        };
+
+        // DOM元素
+        const canvas = document.getElementById('graphCanvas');
+        const ctx = canvas.getContext('2d');
+        const statusBar = document.getElementById('statusBar');
+        const nodeProperties = document.getElementById('nodeProperties');
+        const edgeProperties = document.getElementById('edgeProperties');
+        const selectNodeHint = document.getElementById('selectNodeHint');
+        const selectEdgeHint = document.getElementById('selectEdgeHint');
+
+        // 工具按钮
+        const tools = {
+            select: document.getElementById('selectTool'),
+            addNode: document.getElementById('addNodeTool'),
+            addEdge: document.getElementById('addEdgeTool'),
+            pan: document.getElementById('panTool'),
+            delete: document.getElementById('deleteTool')
+        };
+
+        // 属性输入
+        const nodeNameInput = document.getElementById('nodeName');
+        const nodeColorInput = document.getElementById('nodeColor');
+        const nodeRadiusInput = document.getElementById('nodeRadius');
+        const edgeLabelInput = document.getElementById('edgeLabel');
+        const edgeColorInput = document.getElementById('edgeColor');
+        const edgeWidthInput = document.getElementById('edgeWidth');
+
+        // 缩放按钮
+        const zoomInBtn = document.getElementById('zoomIn');
+        const zoomOutBtn = document.getElementById('zoomOut');
+        const resetZoomBtn = document.getElementById('resetZoom');
+
+        // 初始化画布大小
+        function resizeCanvas() {
+            const container = canvas.parentElement;
+            canvas.width = container.clientWidth;
+            canvas.height = container.clientHeight;
+            draw();
+        }
+
+        // 坐标转换
+        function screenToWorld(x, y) {
+            return {
+                x: (x - state.pan.x) / state.zoom,
+                y: (y - state.pan.y) / state.zoom
+            };
+        }
+
+        function worldToScreen(x, y) {
+            return {
+                x: x * state.zoom + state.pan.x,
+                y: y * state.zoom + state.pan.y
+            };
+        }
+
+        // 找到鼠标附近的节点
+        function findNodeAt(x, y) {
+            const worldPos = screenToWorld(x, y);
+            for (let i = state.nodes.length - 1; i >= 0; i--) {
+                const node = state.nodes[i];
+                const dx = worldPos.x - node.x;
+                const dy = worldPos.y - node.y;
+                const distance = Math.sqrt(dx * dx + dy * dy);
+                if (distance <= node.radius) {
+                    return node;
+                }
+            }
+            return null;
+        }
+
+        // 找到鼠标附近的边
+        function findEdgeAt(x, y) {
+            const worldPos = screenToWorld(x, y);
+            const threshold = 10 / state.zoom; // 考虑缩放的点击阈值
+            
+            for (let i = state.edges.length - 1; i >= 0; i--) {
+                const edge = state.edges[i];
+                const from = state.nodes.find(n => n.id === edge.from);
+                const to = state.nodes.find(n => n.id === edge.to);
+                
+                if (!from || !to) continue;
+                
+                // 点到线段的距离计算
+                const dx = to.x - from.x;
+                const dy = to.y - from.y;
+                const length = Math.sqrt(dx * dx + dy * dy);
+                
+                if (length === 0) continue;
+                
+                const t = Math.max(0, Math.min(1, 
+                    ((worldPos.x - from.x) * dx + (worldPos.y - from.y) * dy) / (length * length)
+                ));
+                
+                const closestX = from.x + t * dx;
+                const closestY = from.y + t * dy;
+                
+                const distance = Math.sqrt(
+                    (worldPos.x - closestX) ** 2 + 
+                    (worldPos.y - closestY) ** 2
+                );
+                
+                if (distance <= threshold + edge.width) {
+                    return edge;
+                }
+            }
+            return null;
+        }
+
+        // 绘制函数
+        function draw() {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            
+            // 保存状态并应用平移和缩放
+            ctx.save();
+            ctx.translate(state.pan.x, state.pan.y);
+            ctx.scale(state.zoom, state.zoom);
+            
+            // 绘制网格背景
+            drawGrid();
+            
+            // 绘制边
+            state.edges.forEach(edge => {
+                const from = state.nodes.find(n => n.id === edge.from);
+                const to = state.nodes.find(n => n.id === edge.to);
+                
+                if (from && to) {
+                    // 绘制边
+                    ctx.beginPath();
+                    ctx.moveTo(from.x, from.y);
+                    ctx.lineTo(to.x, to.y);
+                    
+                    // 高亮选中的边
+                    if (state.selectedEdge === edge) {
+                        ctx.strokeStyle = '#e74c3c';
+                        ctx.lineWidth = edge.width + 2;
+                    } else {
+                        ctx.strokeStyle = edge.color;
+                        ctx.lineWidth = edge.width;
+                    }
+                    
+                    ctx.stroke();
+                    
+                    // 绘制边标签
+                    if (edge.label) {
+                        const midX = (from.x + to.x) / 2;
+                        const midY = (from.y + to.y) / 2;
+                        
+                        ctx.fillStyle = '#333';
+                        ctx.font = '12px sans-serif';
+                        ctx.textAlign = 'center';
+                        ctx.textBaseline = 'middle';
+                        
+                        // 绘制标签背景
+                        const textWidth = ctx.measureText(edge.label).width;
+                        ctx.fillStyle = 'rgba(255, 255, 255, 0.9)';
+                        ctx.fillRect(midX - textWidth/2 - 4, midY - 8, textWidth + 8, 16);
+                        
+                        ctx.fillStyle = '#333';
+                        ctx.fillText(edge.label, midX, midY);
+                    }
+                }
+            });
+            
+            // 绘制正在连接的临时边
+            if (state.connectingFrom && state.currentTool === 'addEdge') {
+                const fromNode = state.nodes.find(n => n.id === state.connectingFrom);
+                if (fromNode) {
+                    const worldMousePos = screenToWorld(state.mousePos.x, state.mousePos.y);
+                    
+                    ctx.beginPath();
+                    ctx.moveTo(fromNode.x, fromNode.y);
+                    ctx.lineTo(worldMousePos.x, worldMousePos.y);
+                    ctx.strokeStyle = 'rgba(0, 0, 0, 0.5)';
+                    ctx.lineWidth = 2;
+                    ctx.setLineDash([5, 5]);
+                    ctx.stroke();
+                    ctx.setLineDash([]);
+                }
+            }
+            
+            // 绘制节点
+            state.nodes.forEach(node => {
+                // 绘制节点阴影
+                ctx.beginPath();
+                ctx.arc(node.x + 3, node.y + 3, node.radius, 0, Math.PI * 2);
+                ctx.fillStyle = 'rgba(0, 0, 0, 0.1)';
+                ctx.fill();
+                
+                // 绘制节点本体
+                ctx.beginPath();
+                ctx.arc(node.x, node.y, node.radius, 0, Math.PI * 2);
+                
+                // 高亮选中的节点
+                if (state.selectedNode === node) {
+                    ctx.strokeStyle = '#e74c3c';
+                    ctx.lineWidth = 3;
+                    ctx.fillStyle = node.color;
+                    ctx.fill();
+                    ctx.stroke();
+                } else {
+                    ctx.fillStyle = node.color;
+                    ctx.fill();
+                    ctx.strokeStyle = 'rgba(0, 0, 0, 0.2)';
+                    ctx.lineWidth = 1;
+                    ctx.stroke();
+                }
+                
+                // 绘制节点标签
+                if (node.label) {
+                    ctx.fillStyle = '#fff';
+                    ctx.font = '14px sans-serif';
+                    ctx.textAlign = 'center';
+                    ctx.textBaseline = 'middle';
+                    ctx.fillText(node.label, node.x, node.y);
+                }
+            });
+            
+            ctx.restore();
+        }
+
+        // 绘制网格背景
+        function drawGrid() {
+            const gridSize = 50;
+            const startX = Math.floor(-state.pan.x / state.zoom / gridSize) * gridSize;
+            const startY = Math.floor(-state.pan.y / state.zoom / gridSize) * gridSize;
+            const endX = startX + canvas.width / state.zoom + gridSize * 2;
+            const endY = startY + canvas.height / state.zoom + gridSize * 2;
+            
+            ctx.strokeStyle = 'rgba(0, 0, 0, 0.05)';
+            ctx.lineWidth = 1;
+            
+            // 绘制垂直线
+            for (let x = startX; x < endX; x += gridSize) {
+                ctx.beginPath();
+                ctx.moveTo(x, startY - gridSize);
+                ctx.lineTo(x, endY);
+                ctx.stroke();
+            }
+            
+            // 绘制水平线
+            for (let y = startY; y < endY; y += gridSize) {
+                ctx.beginPath();
+                ctx.moveTo(startX - gridSize, y);
+                ctx.lineTo(endX, y);
+                ctx.stroke();
+            }
+        }
+
+        // 切换工具
+        function setTool(tool) {
+            state.currentTool = tool;
+            
+            // 更新按钮状态
+            Object.keys(tools).forEach(key => {
+                if (key === tool) {
+                    tools[key].classList.add('active');
+                } else {
+                    tools[key].classList.remove('active');
+                }
+            });
+            
+            // 更新状态栏
+            const toolNames = {
+                select: '选择工具',
+                addNode: '添加节点',
+                addEdge: '连接节点',
+                pan: '平移画布',
+                delete: '删除元素'
+            };
+            statusBar.textContent = `模式: ${toolNames[tool]}`;
+            
+            // 更新光标
+            const cursors = {
+                select: 'default',
+                addNode: 'crosshair',
+                addEdge: 'default',
+                pan: 'grab',
+                delete: 'not-allowed'
+            };
+            canvas.style.cursor = cursors[tool];
+        }
+
+        // 选择节点
+        function selectNode(node) {
+            state.selectedNode = node;
+            state.selectedEdge = null;
+            
+            if (node) {
+                nodeProperties.classList.add('active');
+                selectNodeHint.style.display = 'none';
+                nodeNameInput.value = node.label || '';
+                nodeColorInput.value = node.color;
+                nodeRadiusInput.value = node.radius;
+            } else {
+                nodeProperties.classList.remove('active');
+                selectNodeHint.style.display = 'block';
+            }
+            
+            edgeProperties.classList.remove('active');
+            selectEdgeHint.style.display = 'block';
+            
+            draw();
+        }
+
+        // 选择边
+        function selectEdge(edge) {
+            state.selectedEdge = edge;
+            state.selectedNode = null;
+            
+            if (edge) {
+                edgeProperties.classList.add('active');
+                selectEdgeHint.style.display = 'none';
+                edgeLabelInput.value = edge.label || '';
+                edgeColorInput.value = edge.color;
+                edgeWidthInput.value = edge.width;
+            } else {
+                edgeProperties.classList.remove('active');
+                selectEdgeHint.style.display = 'block';
+            }
+            
+            nodeProperties.classList.remove('active');
+            selectNodeHint.style.display = 'block';
+            
+            draw();
+        }
+
+        // 创建新节点
+        function createNode(x, y) {
+            const worldPos = screenToWorld(x, y);
+            const node = {
+                id: `node_${Date.now()}`,
+                x: worldPos.x,
+                y: worldPos.y,
+                label: `节点${state.nodes.length + 1}`,
+                color: nodeColorInput.value,
+                radius: parseInt(nodeRadiusInput.value)
+            };
+            state.nodes.push(node);
+            draw();
+        }
+
+        // 创建新边
+        function createEdge(fromId, toId) {
+            // 检查是否已存在相同的边
+            const existingEdge = state.edges.find(
+                e => (e.from === fromId && e.to === toId) || 
+                     (e.from === toId && e.to === fromId)
+            );
+            
+            if (existingEdge) {
+                return; // 边已存在
+            }
+            
+            const edge = {
+                id: `edge_${Date.now()}`,
+                from: fromId,
+                to: toId,
+                label: '',
+                color: edgeColorInput.value,
+                width: parseInt(edgeWidthInput.value)
+            };
+            state.edges.push(edge);
+            draw();
+        }
+
+        // 删除元素
+        function deleteElement(element) {
+            if (!element) return;
+            
+            // 检查是节点还是边
+            const isNode = state.nodes.includes(element);
+            const isEdge = state.edges.includes(element);
+            
+            if (isNode) {
+                // 删除节点及其所有关联边
+                state.edges = state.edges.filter(
+                    e => e.from !== element.id && e.to !== element.id
+                );
+                state.nodes = state.nodes.filter(n => n !== element);
+                state.selectedNode = null;
+                nodeProperties.classList.remove('active');
+                selectNodeHint.style.display = 'block';
+            } else if (isEdge) {
+                state.edges = state.edges.filter(e => e !== element);
+                state.selectedEdge = null;
+                edgeProperties.classList.remove('active');
+                selectEdgeHint.style.display = 'block';
+            }
+            
+            draw();
+        }
+
+        // 事件监听器
+        canvas.addEventListener('mousedown', (e) => {
+            const rect = canvas.getBoundingClientRect();
+            const x = e.clientX - rect.left;
+            const y = e.clientY - rect.top;
+            state.mousePos = { x, y };
+            
+            const clickedNode = findNodeAt(x, y);
+            const clickedEdge = findEdgeAt(x, y);
+            
+            switch (state.currentTool) {
+                case 'select':
+                    if (clickedNode) {
+                        selectNode(clickedNode);
+                        state.isDragging = true;
+                        state.dragStart = screenToWorld(x, y);
+                    } else if (clickedEdge) {
+                        selectEdge(clickedEdge);
+                    } else {
+                        selectNode(null);
+                        selectEdge(null);
+                    }
+                    break;
+                    
+                case 'addNode':
+                    if (!clickedNode) {
+                        createNode(x, y);
+                    }
+                    break;
+                    
+                case 'addEdge':
+                    if (clickedNode) {
+                        state.connectingFrom = clickedNode.id;
+                        state.isDragging = true;
+                    }
+                    break;
+                    
+                case 'pan':
+                    state.isDragging = true;
+                    state.dragStart = { x, y };
+                    canvas.style.cursor = 'grabbing';
+                    break;
+                    
+                case 'delete':
+                    if (clickedNode) {
+                        deleteElement(clickedNode);
+                    } else if (clickedEdge) {
+                        deleteElement(clickedEdge);
+                    }
+                    break;
+            }
+        });
+
+        canvas.addEventListener('mousemove', (e) => {
+            const rect = canvas.getBoundingClientRect();
+            const x = e.clientX - rect.left;
+            const y = e.clientY - rect.top;
+            state.mousePos = { x, y };
+            
+            if (state.isDragging) {
+                switch (state.currentTool) {
+                    case 'select':
+                        if (state.selectedNode) {
+                            const currentPos = screenToWorld(x, y);
+                            const dx = currentPos.x - state.dragStart.x;
+                            const dy = currentPos.y - state.dragStart.y;
+                            
+                            state.selectedNode.x += dx;
+                            state.selectedNode.y += dy;
+                            
+                            state.dragStart = currentPos;
+                        }
+                        break;
+                        
+                    case 'pan':
+                        state.pan.x += x - state.dragStart.x;
+                        state.pan.y += y - state.dragStart.y;
+                        state.dragStart = { x, y };
+                        break;
+                        
+                    case 'addEdge':
+                        // 临时边在draw函数中绘制
+                        break;
+                }
+                
+                draw();
+            }
+        });
+
+        canvas.addEventListener('mouseup', (e) => {
+            const rect = canvas.getBoundingClientRect();
+            const x = e.clientX - rect.left;
+            const y = e.clientY - rect.top;
+            
+            if (state.isDragging) {
+                if (state.currentTool === 'addEdge' && state.connectingFrom) {
+                    const clickedNode = findNodeAt(x, y);
+                    if (clickedNode && clickedNode.id !== state.connectingFrom) {
+                        createEdge(state.connectingFrom, clickedNode.id);
+                    }
+                }
+                
+                if (state.currentTool === 'pan') {
+                    canvas.style.cursor = 'grab';
+                }
+            }
+            
+            state.isDragging = false;
+            state.connectingFrom = null;
+            draw();
+        });
+
+        canvas.addEventListener('wheel', (e) => {
+            e.preventDefault();
+            
+            const rect = canvas.getBoundingClientRect();
+            const x = e.clientX - rect.left;
+            const y = e.clientY - rect.top;
+            
+            const worldPosBefore = screenToWorld(x, y);
+            
+            // 缩放因子
+            const zoomFactor = e.deltaY > 0 ? 0.9 : 1.1;
+            state.zoom *= zoomFactor;
+            
+            // 限制缩放范围
+            state.zoom = Math.max(0.1, Math.min(5, state.zoom));
+            
+            const worldPosAfter = screenToWorld(x, y);
+            
+            // 调整平移以保持鼠标位置在同一世界坐标
+            state.pan.x += (worldPosAfter.x - worldPosBefore.x) * state.zoom;
+            state.pan.y += (worldPosAfter.y - worldPosBefore.y) * state.zoom;
+            
+            draw();
+        });
+
+        // 工具按钮事件
+        Object.keys(tools).forEach(tool => {
+            tools[tool].addEventListener('click', () => setTool(tool));
+        });
+
+        // 节点属性事件
+        nodeNameInput.addEventListener('input', (e) => {
+            if (state.selectedNode) {
+                state.selectedNode.label = e.target.value;
+                draw();
+            }
+        });
+
+        nodeColorInput.addEventListener('input', (e) => {
+            if (state.selectedNode) {
+                state.selectedNode.color = e.target.value;
+                draw();
+            }
+        });
+
+        nodeRadiusInput.addEventListener('input', (e) => {
+            if (state.selectedNode) {
+                state.selectedNode.radius = parseInt(e.target.value);
+                draw();
+            }
+        });
+
+        // 边属性事件
+        edgeLabelInput.addEventListener('input', (e) => {
+            if (state.selectedEdge) {
+                state.selectedEdge.label = e.target.value;
+                draw();
+            }
+        });
+
+        edgeColorInput.addEventListener('input', (e) => {
+            if (state.selectedEdge) {
+                state.selectedEdge.color = e.target.value;
+                draw();
+            }
+        });
+
+        edgeWidthInput.addEventListener('input', (e) => {
+            if (state.selectedEdge) {
+                state.selectedEdge.width = parseInt(e.target.value);
+                draw();
+            }
+        });
+
+        // 缩放按钮事件
+        zoomInBtn.addEventListener('click', () => {
+            const centerX = canvas.width / 2;
+            const centerY = canvas.height / 2;
+            
+            const worldPosBefore = screenToWorld(centerX, centerY);
+            state.zoom *= 1.2;
+            state.zoom = Math.min(5, state.zoom);
+            const worldPosAfter = screenToWorld(centerX, centerY);
+            
+            state.pan.x += (worldPosAfter.x - worldPosBefore.x) * state.zoom;
+            state.pan.y += (worldPosAfter.y - worldPosBefore.y) * state.zoom;
+            
+            draw();
+        });
+
+        zoomOutBtn.addEventListener('click', () => {
+            const centerX = canvas.width / 2;
+            const centerY = canvas.height / 2;
+            
+            const worldPosBefore = screenToWorld(centerX, centerY);
+            state.zoom *= 0.8;
+            state.zoom = Math.max(0.1, state.zoom);
+            const worldPosAfter = screenToWorld(centerX, centerY);
+            
+            state.pan.x += (worldPosAfter.x - worldPosBefore.x) * state.zoom;
+            state.pan.y += (worldPosAfter.y - worldPosBefore.y) * state.zoom;
+            
+            draw();
+        });
+
+        resetZoomBtn.addEventListener('click', () => {
+            state.zoom = 1;
+            state.pan = { x: 0, y: 0 };
+            draw();
+        });
+
+        // 键盘事件
+        document.addEventListener('keydown', (e) => {
+            // Delete键删除选中元素
+            if (e.key === 'Delete' || e.key === 'Backspace') {
+                if (state.selectedNode) {
+                    deleteElement(state.selectedNode);
+                } else if (state.selectedEdge) {
+                    deleteElement(state.selectedEdge);
+                }
+            }
+            
+            // 快捷键切换工具
+            if (e.key === '1') setTool('select');
+            if (e.key === '2') setTool('addNode');
+            if (e.key === '3') setTool('addEdge');
+            if (e.key === '4') setTool('pan');
+            if (e.key === '5') setTool('delete');
+        });
+
+        // 初始化
+        window.addEventListener('resize', resizeCanvas);
+        resizeCanvas();
+        
+        // 添加一些示例节点和边
+        function addSampleData() {
+            const centerX = canvas.width / 2;
+            const centerY = canvas.height / 2;
+            
+            // 创建三个示例节点
+            const node1 = {
+                id: 'node_1',
+                x: (centerX - 150 - state.pan.x) / state.zoom,
+                y: (centerY - state.pan.y) / state.zoom,
+                label: '节点1',
+                color: '#3498db',
+                radius: 30
+            };
+            
+            const node2 = {
+                id: 'node_2',
+                x: (centerX - state.pan.x) / state.zoom,
+                y: (centerY - 100 - state.pan.y) / state.zoom,
+                label: '节点2',
+                color: '#e74c3c',
+                radius: 30
+            };
+            
+            const node3 = {
+                id: 'node_3',
+                x: (centerX + 150 - state.pan.x) / state.zoom,
+                y: (centerY - state.pan.y) / state.zoom,
+                label: '节点3',
+                color: '#2ecc71',
+                radius: 30
+            };
+            
+            const node4 = {
+                id: 'node_4',
+                x: (centerX - state.pan.x) / state.zoom,
+                y: (centerY + 100 - state.pan.y) / state.zoom,
+                label: '节点4',
+                color: '#f39c12',
+                radius: 30
+            };
+            
+            state.nodes.push(node1, node2, node3, node4);
+            
+            // 创建示例边
+            const edge1 = {
+                id: 'edge_1',
+                from: 'node_1',
+                to: 'node_2',
+                label: '关系1',
+                color: '#95a5a6',
+                width: 2
+            };
+            
+            const edge2 = {
+                id: 'edge_2',
+                from: 'node_2',
+                to: 'node_3',
+                label: '关系2',
+                color: '#95a5a6',
+                width: 2
+            };
+            
+            const edge3 = {
+                id: 'edge_3',
+                from: 'node_3',
+                to: 'node_4',
+                label: '关系3',
+                color: '#95a5a6',
+                width: 2
+            };
+            
+            const edge4 = {
+                id: 'edge_4',
+                from: 'node_4',
+                to: 'node_1',
+                label: '关系4',
+                color: '#95a5a6',
+                width: 2
+            };
+            
+            state.edges.push(edge1, edge2, edge3, edge4);
+            
+            draw();
+        }
+        
+        // 添加示例数据
+        addSampleData();
+    </script>
+</body>
+</html>
