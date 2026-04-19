@@ -1052,7 +1052,9 @@
                 // 清空历史记录（恢复后历史记录从新开始）
                 state.historyStack = [];
                 state.historyIndex = -1;
-                updateUndoRedoButtons();
+                
+                // 保存恢复后的状态作为初始状态
+                saveHistory('恢复的工作');
                 
                 // 清除自动保存数据
                 clearAutoSaveData();
@@ -2618,10 +2620,12 @@
                 // 重新绘制
                 draw();
                 
-                // 清空历史记录（加载后是一个新的开始）
+                // 清空历史记录（加载后历史记录从新开始）
                 state.historyStack = [];
                 state.historyIndex = -1;
-                updateUndoRedoButtons();
+                
+                // 保存加载后的状态作为初始状态
+                saveHistory('加载的图谱');
                 
                 // 清除自动保存数据（因为已经手动加载了图谱）
                 clearAutoSaveData();
