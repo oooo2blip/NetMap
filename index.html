@@ -340,6 +340,28 @@
         .image-preview.active {
             display: block;
         }
+        
+        // 撤销重做按钮样式
+        .undo-redo-group {
+            display: flex;
+            gap: 5px;
+        }
+        
+        .tool-btn.disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+        
+        .tool-btn.disabled:hover {
+            background-color: #f0f0f0;
+        }
+        
+        // 快捷键提示样式
+        .shortcut-hint {
+            font-size: 0.75rem;
+            color: #888;
+            margin-left: auto;
+        }
     </style>
 </head>
 <body>
@@ -353,6 +375,14 @@
                 <button class="tool-btn" id="addEdgeTool">连接节点</button>
                 <button class="tool-btn active" id="panTool">平移画布</button>
                 <button class="tool-btn" id="deleteTool">删除元素</button>
+            </div>
+            
+            <div class="toolbar-section">
+                <h2>编辑</h2>
+                <div class="undo-redo-group">
+                    <button class="tool-btn disabled" id="undoBtn" disabled>撤销 (Ctrl+Z)</button>
+                    <button class="tool-btn disabled" id="redoBtn" disabled>重做 (Ctrl+Y)</button>
+                </div>
             </div>
             
             <div class="toolbar-section">
@@ -616,7 +646,16 @@
             pendingNodeCreation: null,
             selectedImageData: null,
             selectedImageFile: null, // 用于上传的文件对象
-            pendingImageNode: null // 待添加图片的节点
+            pendingImageNode: null, // 待添加图片的节点
+            // 撤销重做相关
+            historyStack: [],
+            historyIndex: -1,
+            maxHistoryLength: 50,
+            isHistoryAction: false, // 标记当前是否为撤销/重做操作，避免重复记录
+            // 自动保存相关
+            autoSaveInterval: null,
+            autoSaveDelay: 30000, // 30秒自动保存一次
+            lastAutoSaveTime: 0
         };
         
         // DOM元素
@@ -753,6 +792,320 @@
             return null;
         }
 
+        // ==================== 撤销重做功能 ====================
+        
+        // 深拷贝对象（用于保存状态）
+        function deepClone(obj) {
+            if (obj === null || typeof obj !== 'object') return obj;
+            if (obj instanceof Date) return new Date(obj.getTime());
+            if (obj instanceof Array) return obj.map(item => deepClone(item));
+            if (typeof obj === 'object') {
+                const clonedObj = {};
+                for (const key in obj) {
+                    if (obj.hasOwnProperty(key)) {
+                        // 跳过不需要克隆的临时对象
+                        if (key === '_imageObj') continue;
+                        clonedObj[key] = deepClone(obj[key]);
+                    }
+                }
+                return clonedObj;
+            }
+            return obj;
+        }
+        
+        // 保存当前状态到历史记录
+        function saveHistory(actionDescription = '') {
+            // 如果是撤销/重做操作，不记录历史
+            if (state.isHistoryAction) return;
+            
+            // 只保存 nodes 和 edges 的状态，不保存视图状态（pan, zoom等）
+            const currentState = {
+                nodes: deepClone(state.nodes),
+                edges: deepClone(state.edges),
+                action: actionDescription || '修改操作'
+            };
+            
+            // 如果当前不在历史记录的末尾，删除后面的记录
+            if (state.historyIndex < state.historyStack.length - 1) {
+                state.historyStack = state.historyStack.slice(0, state.historyIndex + 1);
+            }
+            
+            // 添加新记录
+            state.historyStack.push(currentState);
+            
+            // 限制历史记录长度
+            if (state.historyStack.length > state.maxHistoryLength) {
+                state.historyStack.shift();
+            } else {
+                state.historyIndex++;
+            }
+            
+            // 更新按钮状态
+            updateUndoRedoButtons();
+            
+            console.log('历史记录已保存:', actionDescription || '修改操作', '历史长度:', state.historyStack.length);
+        }
+        
+        // 撤销操作
+        function undo() {
+            if (state.historyIndex <= 0) {
+                console.log('没有可撤销的操作');
+                return;
+            }
+            
+            state.isHistoryAction = true;
+            
+            // 当前索引减1
+            state.historyIndex--;
+            
+            // 恢复到上一个状态
+            const prevState = state.historyStack[state.historyIndex];
+            restoreState(prevState);
+            
+            console.log('已撤销:', state.historyStack[state.historyIndex + 1]?.action || '操作');
+            
+            state.isHistoryAction = false;
+            updateUndoRedoButtons();
+        }
+        
+        // 重做操作
+        function redo() {
+            if (state.historyIndex >= state.historyStack.length - 1) {
+                console.log('没有可重做的操作');
+                return;
+            }
+            
+            state.isHistoryAction = true;
+            
+            // 当前索引加1
+            state.historyIndex++;
+            
+            // 恢复到下一个状态
+            const nextState = state.historyStack[state.historyIndex];
+            restoreState(nextState);
+            
+            console.log('已重做:', nextState.action || '操作');
+            
+            state.isHistoryAction = false;
+            updateUndoRedoButtons();
+        }
+        
+        // 恢复状态
+        function restoreState(historyState) {
+            // 清空当前数据
+            state.nodes = [];
+            state.edges = [];
+            state.selectedNode = null;
+            state.selectedEdge = null;
+            
+            // 恢复节点和边
+            if (historyState.nodes && Array.isArray(historyState.nodes)) {
+                state.nodes = deepClone(historyState.nodes);
+            }
+            
+            if (historyState.edges && Array.isArray(historyState.edges)) {
+                state.edges = deepClone(historyState.edges);
+            }
+            
+            // 重置属性面板
+            nodeProperties.classList.remove('active');
+            edgeProperties.classList.remove('active');
+            selectNodeHint.style.display = 'block';
+            selectEdgeHint.style.display = 'block';
+            
+            // 重新绘制
+            draw();
+            
+            showSuccessToast(`已${state.isHistoryAction ? '撤销' : '重做'}: ${historyState.action}`);
+        }
+        
+        // 更新撤销重做按钮状态
+        function updateUndoRedoButtons() {
+            const undoBtn = document.getElementById('undoBtn');
+            const redoBtn = document.getElementById('redoBtn');
+            
+            if (undoBtn) {
+                if (state.historyIndex > 0) {
+                    undoBtn.disabled = false;
+                    undoBtn.classList.remove('disabled');
+                } else {
+                    undoBtn.disabled = true;
+                    undoBtn.classList.add('disabled');
+                }
+            }
+            
+            if (redoBtn) {
+                if (state.historyIndex < state.historyStack.length - 1) {
+                    redoBtn.disabled = false;
+                    redoBtn.classList.remove('disabled');
+                } else {
+                    redoBtn.disabled = true;
+                    redoBtn.classList.add('disabled');
+                }
+            }
+        }
+        
+        // ==================== 自动保存功能 ====================
+        
+        const AUTO_SAVE_KEY = 'netmap_auto_save';
+        
+        // 保存自动保存数据
+        function saveAutoSaveData() {
+            try {
+                const autoSaveData = {
+                    timestamp: Date.now(),
+                    nodes: deepClone(state.nodes),
+                    edges: deepClone(state.edges),
+                    pan: { ...state.pan },
+                    zoom: state.zoom
+                };
+                
+                localStorage.setItem(AUTO_SAVE_KEY, JSON.stringify(autoSaveData));
+                state.lastAutoSaveTime = Date.now();
+                console.log('自动保存已执行:', new Date().toLocaleTimeString());
+            } catch (error) {
+                console.error('自动保存失败:', error);
+            }
+        }
+        
+        // 获取自动保存数据
+        function getAutoSaveData() {
+            try {
+                const data = localStorage.getItem(AUTO_SAVE_KEY);
+                if (data) {
+                    return JSON.parse(data);
+                }
+            } catch (error) {
+                console.error('读取自动保存数据失败:', error);
+            }
+            return null;
+        }
+        
+        // 清除自动保存数据
+        function clearAutoSaveData() {
+            localStorage.removeItem(AUTO_SAVE_KEY);
+            console.log('自动保存数据已清除');
+        }
+        
+        // 启动自动保存定时器
+        function startAutoSave() {
+            if (state.autoSaveInterval) {
+                clearInterval(state.autoSaveInterval);
+            }
+            
+            state.autoSaveInterval = setInterval(() => {
+                // 只有当有节点或边时才保存
+                if (state.nodes.length > 0 || state.edges.length > 0) {
+                    saveAutoSaveData();
+                }
+            }, state.autoSaveDelay);
+            
+            console.log('自动保存已启动，间隔:', state.autoSaveDelay / 1000, '秒');
+        }
+        
+        // 停止自动保存定时器
+        function stopAutoSave() {
+            if (state.autoSaveInterval) {
+                clearInterval(state.autoSaveInterval);
+                state.autoSaveInterval = null;
+                console.log('自动保存已停止');
+            }
+        }
+        
+        // 恢复自动保存数据
+        function restoreAutoSaveData(autoSaveData) {
+            if (!autoSaveData) return false;
+            
+            try {
+                // 清空当前数据
+                state.nodes = [];
+                state.edges = [];
+                state.selectedNode = null;
+                state.selectedEdge = null;
+                
+                // 恢复节点和边
+                if (autoSaveData.nodes && Array.isArray(autoSaveData.nodes)) {
+                    state.nodes = deepClone(autoSaveData.nodes);
+                }
+                
+                if (autoSaveData.edges && Array.isArray(autoSaveData.edges)) {
+                    state.edges = deepClone(autoSaveData.edges);
+                }
+                
+                // 恢复视图状态
+                if (autoSaveData.pan) {
+                    state.pan = { ...autoSaveData.pan };
+                }
+                if (autoSaveData.zoom !== undefined) {
+                    state.zoom = autoSaveData.zoom;
+                }
+                
+                // 重置属性面板
+                nodeProperties.classList.remove('active');
+                edgeProperties.classList.remove('active');
+                selectNodeHint.style.display = 'block';
+                selectEdgeHint.style.display = 'block';
+                
+                // 重新绘制
+                draw();
+                
+                // 清空历史记录（恢复后历史记录从新开始）
+                state.historyStack = [];
+                state.historyIndex = -1;
+                updateUndoRedoButtons();
+                
+                // 清除自动保存数据
+                clearAutoSaveData();
+                
+                showSuccessToast('已恢复上次未保存的工作');
+                return true;
+            } catch (error) {
+                console.error('恢复自动保存数据失败:', error);
+                return false;
+            }
+        }
+        
+        // 检查是否有自动保存数据并询问用户是否恢复
+        function checkAndRestoreAutoSave() {
+            const autoSaveData = getAutoSaveData();
+            if (!autoSaveData) return;
+            
+            // 计算时间差
+            const timeDiff = Date.now() - autoSaveData.timestamp;
+            const minutes = Math.floor(timeDiff / 60000);
+            const hours = Math.floor(minutes / 60);
+            const days = Math.floor(hours / 24);
+            
+            let timeStr = '';
+            if (days > 0) {
+                timeStr = `${days}天前`;
+            } else if (hours > 0) {
+                timeStr = `${hours}小时前`;
+            } else if (minutes > 0) {
+                timeStr = `${minutes}分钟前`;
+            } else {
+                timeStr = '刚刚';
+            }
+            
+            // 询问用户是否恢复
+            const nodeCount = autoSaveData.nodes?.length || 0;
+            const edgeCount = autoSaveData.edges?.length || 0;
+            
+            const shouldRestore = confirm(
+                `检测到上次未保存的工作（${timeStr}）\n` +
+                `包含 ${nodeCount} 个节点和 ${edgeCount} 条边\n` +
+                `是否恢复？\n\n` +
+                `点击"确定"恢复，点击"取消"放弃并开始新工作`
+            );
+            
+            if (shouldRestore) {
+                restoreAutoSaveData(autoSaveData);
+            } else {
+                // 用户选择不恢复，清除自动保存数据
+                clearAutoSaveData();
+            }
+        }
+        
         // 绘制函数
         function draw() {
             ctx.clearRect(0, 0, canvas.width, canvas.height);
@@ -1201,6 +1554,7 @@
             state.nodes.push(node);
             selectNode(node);
             draw();
+            saveHistory(`创建节点: ${node.label}`);
         }
         
         // 创建新节点（已废弃，使用createNodeWithName）
@@ -1221,6 +1575,9 @@
                 return; // 边已存在
             }
             
+            const fromNode = state.nodes.find(n => n.id === fromId);
+            const toNode = state.nodes.find(n => n.id === toId);
+            
             const edge = {
                 id: `edge_${Date.now()}`,
                 from: fromId,
@@ -1231,6 +1588,7 @@
             };
             state.edges.push(edge);
             draw();
+            saveHistory(`创建边: ${fromNode?.label || fromId} → ${toNode?.label || toId}`);
         }
 
         // 删除元素
@@ -1241,7 +1599,10 @@
             const isNode = state.nodes.includes(element);
             const isEdge = state.edges.includes(element);
             
+            let actionDescription = '';
+            
             if (isNode) {
+                actionDescription = `删除节点: ${element.label}`;
                 // 删除节点及其所有关联边
                 state.edges = state.edges.filter(
                     e => e.from !== element.id && e.to !== element.id
@@ -1251,6 +1612,9 @@
                 nodeProperties.classList.remove('active');
                 selectNodeHint.style.display = 'block';
             } else if (isEdge) {
+                const fromNode = state.nodes.find(n => n.id === element.from);
+                const toNode = state.nodes.find(n => n.id === element.to);
+                actionDescription = `删除边: ${fromNode?.label || element.from} → ${toNode?.label || element.to}`;
                 state.edges = state.edges.filter(e => e !== element);
                 state.selectedEdge = null;
                 edgeProperties.classList.remove('active');
@@ -1258,6 +1622,7 @@
             }
             
             draw();
+            saveHistory(actionDescription);
         }
 
         // 事件监听器
@@ -1402,47 +1767,111 @@
             tools[tool].addEventListener('click', () => setTool(tool));
         });
 
-        // 节点属性事件
+        // 属性修改防抖定时器
+        let propertyChangeTimeout = null;
+        const PROPERTY_CHANGE_DELAY = 500; // 500ms 防抖
+        
+        // 节点属性事件 - 实时更新显示
         nodeNameInput.addEventListener('input', (e) => {
             if (state.selectedNode) {
                 state.selectedNode.label = e.target.value;
                 draw();
             }
         });
+        
+        // 节点名称修改完成时记录历史
+        nodeNameInput.addEventListener('change', (e) => {
+            if (state.selectedNode) {
+                saveHistory(`修改节点名称: ${state.selectedNode.label}`);
+            }
+        });
 
+        // 节点颜色事件 - 实时更新显示
         nodeColorInput.addEventListener('input', (e) => {
             if (state.selectedNode) {
                 state.selectedNode.color = e.target.value;
                 draw();
             }
         });
+        
+        // 节点颜色修改完成时记录历史
+        nodeColorInput.addEventListener('change', (e) => {
+            if (state.selectedNode) {
+                saveHistory(`修改节点颜色: ${state.selectedNode.label}`);
+            }
+        });
 
+        // 节点大小事件 - 使用防抖记录历史
         nodeRadiusInput.addEventListener('input', (e) => {
             if (state.selectedNode) {
                 state.selectedNode.radius = parseInt(e.target.value);
                 draw();
+                
+                // 清除之前的定时器
+                if (propertyChangeTimeout) {
+                    clearTimeout(propertyChangeTimeout);
+                }
+                
+                // 设置新的定时器
+                propertyChangeTimeout = setTimeout(() => {
+                    saveHistory(`修改节点大小: ${state.selectedNode?.label || '未知节点'}`);
+                }, PROPERTY_CHANGE_DELAY);
             }
         });
 
-        // 边属性事件
+        // 边属性事件 - 实时更新显示
         edgeLabelInput.addEventListener('input', (e) => {
             if (state.selectedEdge) {
                 state.selectedEdge.label = e.target.value;
                 draw();
             }
         });
+        
+        // 边标签修改完成时记录历史
+        edgeLabelInput.addEventListener('change', (e) => {
+            if (state.selectedEdge) {
+                const fromNode = state.nodes.find(n => n.id === state.selectedEdge.from);
+                const toNode = state.nodes.find(n => n.id === state.selectedEdge.to);
+                saveHistory(`修改边标签: ${fromNode?.label || state.selectedEdge.from} → ${toNode?.label || state.selectedEdge.to}`);
+            }
+        });
 
+        // 边颜色事件 - 实时更新显示
         edgeColorInput.addEventListener('input', (e) => {
             if (state.selectedEdge) {
                 state.selectedEdge.color = e.target.value;
                 draw();
             }
         });
+        
+        // 边颜色修改完成时记录历史
+        edgeColorInput.addEventListener('change', (e) => {
+            if (state.selectedEdge) {
+                const fromNode = state.nodes.find(n => n.id === state.selectedEdge.from);
+                const toNode = state.nodes.find(n => n.id === state.selectedEdge.to);
+                saveHistory(`修改边颜色: ${fromNode?.label || state.selectedEdge.from} → ${toNode?.label || state.selectedEdge.to}`);
+            }
+        });
 
+        // 边宽度事件 - 使用防抖记录历史
         edgeWidthInput.addEventListener('input', (e) => {
             if (state.selectedEdge) {
                 state.selectedEdge.width = parseInt(e.target.value);
                 draw();
+                
+                // 清除之前的定时器
+                if (propertyChangeTimeout) {
+                    clearTimeout(propertyChangeTimeout);
+                }
+                
+                // 设置新的定时器
+                propertyChangeTimeout = setTimeout(() => {
+                    if (state.selectedEdge) {
+                        const fromNode = state.nodes.find(n => n.id === state.selectedEdge.from);
+                        const toNode = state.nodes.find(n => n.id === state.selectedEdge.to);
+                        saveHistory(`修改边宽度: ${fromNode?.label || state.selectedEdge.from} → ${toNode?.label || state.selectedEdge.to}`);
+                    }
+                }, PROPERTY_CHANGE_DELAY);
             }
         });
 
@@ -1574,13 +2003,15 @@
         document.getElementById('confirmRenameNode').addEventListener('click', () => {
             if (state.contextMenuTarget) {
                 const newName = renameNodeInput.value.trim();
-                if (newName) {
+                if (newName && newName !== state.contextMenuTarget.label) {
+                    const oldName = state.contextMenuTarget.label;
                     state.contextMenuTarget.label = newName;
                     // 更新属性面板
                     if (state.selectedNode === state.contextMenuTarget) {
                         nodeNameInput.value = newName;
                     }
                     draw();
+                    saveHistory(`重命名节点: ${oldName} → ${newName}`);
                 }
             }
             hideAllModals();
@@ -1594,13 +2025,17 @@
         document.getElementById('confirmRenameEdge').addEventListener('click', () => {
             if (state.contextMenuTarget) {
                 const newName = renameEdgeInput.value.trim();
-                if (newName !== undefined) {
+                if (newName !== undefined && newName !== state.contextMenuTarget.label) {
+                    const oldName = state.contextMenuTarget.label || '(无标签)';
+                    const fromNode = state.nodes.find(n => n.id === state.contextMenuTarget.from);
+                    const toNode = state.nodes.find(n => n.id === state.contextMenuTarget.to);
                     state.contextMenuTarget.label = newName;
                     // 更新属性面板
                     if (state.selectedEdge === state.contextMenuTarget) {
                         edgeLabelInput.value = newName;
                     }
                     draw();
+                    saveHistory(`重命名边: ${fromNode?.label || state.contextMenuTarget.from} → ${toNode?.label || state.contextMenuTarget.to} (${oldName} → ${newName || '(无标签)'})`);
                 }
             }
             hideAllModals();
@@ -1878,6 +2313,15 @@
             hideAllModals();
         });
         
+        // 撤销重做按钮事件
+        document.getElementById('undoBtn').addEventListener('click', () => {
+            undo();
+        });
+        
+        document.getElementById('redoBtn').addEventListener('click', () => {
+            redo();
+        });
+        
         // 键盘事件
         document.addEventListener('keydown', (e) => {
             // Delete键删除选中元素
@@ -1887,6 +2331,19 @@
                 } else if (state.selectedEdge) {
                     deleteElement(state.selectedEdge);
                 }
+            }
+            
+            // 撤销快捷键 (Ctrl+Z 或 Cmd+Z)
+            if ((e.ctrlKey || e.metaKey) && e.key === 'z' && !e.shiftKey) {
+                e.preventDefault();
+                undo();
+            }
+            
+            // 重做快捷键 (Ctrl+Y 或 Ctrl+Shift+Z 或 Cmd+Shift+Z)
+            if (((e.ctrlKey || e.metaKey) && e.key === 'y') || 
+                ((e.ctrlKey || e.metaKey) && e.shiftKey && e.key === 'z')) {
+                e.preventDefault();
+                redo();
             }
             
             // 快捷键切换工具
@@ -2089,6 +2546,10 @@
                 
                 console.log(`图谱已保存: ${result.data.filename}`);
                 showSuccessToast('图谱保存成功！');
+                
+                // 保存成功后清除自动保存数据
+                clearAutoSaveData();
+                
                 return result;
             } catch (error) {
                 console.error('保存图谱失败:', error);
@@ -2157,6 +2618,14 @@
                 // 重新绘制
                 draw();
                 
+                // 清空历史记录（加载后是一个新的开始）
+                state.historyStack = [];
+                state.historyIndex = -1;
+                updateUndoRedoButtons();
+                
+                // 清除自动保存数据（因为已经手动加载了图谱）
+                clearAutoSaveData();
+                
                 console.log(`图谱已加载: ${data.name || filename}`);
                 showSuccessToast('图谱加载成功！');
                 return result;
@@ -2168,6 +2637,11 @@
         
         // 清空画布
         function clearCanvas() {
+            // 只有当有节点或边时才记录历史
+            if (state.nodes.length > 0 || state.edges.length > 0) {
+                saveHistory('清空画布');
+            }
+            
             state.nodes = [];
             state.edges = [];
             state.selectedNode = null;
@@ -2304,8 +2778,74 @@
             }
         });
         
-        // 添加示例数据
-        addSampleData();
+        // 初始化
+        function init() {
+            // 首先检查是否有自动保存数据
+            const autoSaveData = getAutoSaveData();
+            
+            if (autoSaveData) {
+                // 如果有自动保存数据，询问用户是否恢复
+                // 计算时间差
+                const timeDiff = Date.now() - autoSaveData.timestamp;
+                const minutes = Math.floor(timeDiff / 60000);
+                const hours = Math.floor(minutes / 60);
+                const days = Math.floor(hours / 24);
+                
+                let timeStr = '';
+                if (days > 0) {
+                    timeStr = `${days}天前`;
+                } else if (hours > 0) {
+                    timeStr = `${hours}小时前`;
+                } else if (minutes > 0) {
+                    timeStr = `${minutes}分钟前`;
+                } else {
+                    timeStr = '刚刚';
+                }
+                
+                // 询问用户是否恢复
+                const nodeCount = autoSaveData.nodes?.length || 0;
+                const edgeCount = autoSaveData.edges?.length || 0;
+                
+                const shouldRestore = confirm(
+                    `检测到上次未保存的工作（${timeStr}）\n` +
+                    `包含 ${nodeCount} 个节点和 ${edgeCount} 条边\n` +
+                    `是否恢复？\n\n` +
+                    `点击"确定"恢复，点击"取消"放弃并开始新工作`
+                );
+                
+                if (shouldRestore) {
+                    // 恢复自动保存数据
+                    restoreAutoSaveData(autoSaveData);
+                } else {
+                    // 用户选择不恢复，清除自动保存数据并添加示例数据
+                    clearAutoSaveData();
+                    addSampleData();
+                    // 保存初始状态到历史记录
+                    saveHistory('初始状态');
+                }
+            } else {
+                // 没有自动保存数据，添加示例数据
+                addSampleData();
+                // 保存初始状态到历史记录
+                saveHistory('初始状态');
+            }
+            
+            // 启动自动保存定时器
+            startAutoSave();
+            
+            // 页面关闭前自动保存
+            window.addEventListener('beforeunload', () => {
+                // 只有当有节点或边时才保存
+                if (state.nodes.length > 0 || state.edges.length > 0) {
+                    saveAutoSaveData();
+                }
+                // 停止自动保存定时器
+                stopAutoSave();
+            });
+        }
+        
+        // 执行初始化
+        init();
     </script>
 </body>
 </html>
