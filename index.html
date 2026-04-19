@@ -540,6 +540,17 @@
     </div>
 
     <script>
+        // IndexedDB 配置
+        const DB_NAME = 'NetMapDB';
+        const DB_VERSION = 1;
+        const IMAGE_STORE = 'nodeImages';
+        
+        // IndexedDB 数据库实例
+        let db = null;
+        
+        // 图片缓存，用于避免频繁从IndexedDB读取
+        const imageCache = new Map();
+        
         // 状态管理
         const state = {
             currentTool: 'pan',
@@ -557,6 +568,154 @@
             pendingNodeCreation: null,
             selectedImageData: null
         };
+        
+        // IndexedDB 初始化函数
+        function initIndexedDB() {
+            return new Promise((resolve, reject) => {
+                const request = indexedDB.open(DB_NAME, DB_VERSION);
+                
+                request.onerror = () => {
+                    console.error('IndexedDB 打开失败:', request.error);
+                    reject(request.error);
+                };
+                
+                request.onsuccess = () => {
+                    db = request.result;
+                    console.log('IndexedDB 打开成功');
+                    resolve(db);
+                };
+                
+                request.onupgradeneeded = (event) => {
+                    const database = event.target.result;
+                    
+                    // 创建图片存储对象
+                    if (!database.objectStoreNames.contains(IMAGE_STORE)) {
+                        const imageStore = database.createObjectStore(IMAGE_STORE, { 
+                            keyPath: 'id', 
+                            autoIncrement: true 
+                        });
+                        // 可以添加索引，如果需要的话
+                        console.log('IndexedDB 对象存储创建成功');
+                    }
+                };
+            });
+        }
+        
+        // 存储图片到 IndexedDB
+        function storeImageInDB(blob) {
+            return new Promise((resolve, reject) => {
+                if (!db) {
+                    reject(new Error('数据库未初始化'));
+                    return;
+                }
+                
+                const transaction = db.transaction([IMAGE_STORE], 'readwrite');
+                const store = transaction.objectStore(IMAGE_STORE);
+                
+                const imageRecord = {
+                    blob: blob,
+                    timestamp: Date.now()
+                };
+                
+                const request = store.add(imageRecord);
+                
+                request.onsuccess = () => {
+                    const imageId = request.result;
+                    console.log(`图片存储成功，ID: ${imageId}`);
+                    resolve(imageId);
+                };
+                
+                request.onerror = () => {
+                    console.error('图片存储失败:', request.error);
+                    reject(request.error);
+                };
+            });
+        }
+        
+        // 从 IndexedDB 获取图片
+        function getImageFromDB(imageId) {
+            return new Promise((resolve, reject) => {
+                // 先检查缓存
+                if (imageCache.has(imageId)) {
+                    resolve(imageCache.get(imageId));
+                    return;
+                }
+                
+                if (!db) {
+                    reject(new Error('数据库未初始化'));
+                    return;
+                }
+                
+                const transaction = db.transaction([IMAGE_STORE], 'readonly');
+                const store = transaction.objectStore(IMAGE_STORE);
+                const request = store.get(imageId);
+                
+                request.onsuccess = () => {
+                    if (request.result) {
+                        const blob = request.result.blob;
+                        // 将 Blob 转换为 URL 以便使用
+                        const imageUrl = URL.createObjectURL(blob);
+                        // 缓存图片
+                        imageCache.set(imageId, imageUrl);
+                        resolve(imageUrl);
+                    } else {
+                        reject(new Error(`图片不存在，ID: ${imageId}`));
+                    }
+                };
+                
+                request.onerror = () => {
+                    console.error('获取图片失败:', request.error);
+                    reject(request.error);
+                };
+            });
+        }
+        
+        // 从 IndexedDB 删除图片
+        function deleteImageFromDB(imageId) {
+            return new Promise((resolve, reject) => {
+                if (!db) {
+                    reject(new Error('数据库未初始化'));
+                    return;
+                }
+                
+                const transaction = db.transaction([IMAGE_STORE], 'readwrite');
+                const store = transaction.objectStore(IMAGE_STORE);
+                const request = store.delete(imageId);
+                
+                request.onsuccess = () => {
+                    // 从缓存中移除
+                    if (imageCache.has(imageId)) {
+                        const imageUrl = imageCache.get(imageId);
+                        URL.revokeObjectURL(imageUrl); // 释放 URL
+                        imageCache.delete(imageId);
+                    }
+                    console.log(`图片删除成功，ID: ${imageId}`);
+                    resolve(true);
+                };
+                
+                request.onerror = () => {
+                    console.error('删除图片失败:', request.error);
+                    reject(request.error);
+                };
+            });
+        }
+        
+        // 将 base64 转换为 Blob
+        function base64ToBlob(base64) {
+            // 去除 data URL 前缀
+            const base64WithoutPrefix = base64.split(',')[1];
+            const mimeType = base64.split(',')[0].split(':')[1].split(';')[0];
+            
+            const byteCharacters = atob(base64WithoutPrefix);
+            const byteNumbers = new Array(byteCharacters.length);
+            
+            for (let i = 0; i < byteCharacters.length; i++) {
+                byteNumbers[i] = byteCharacters.charCodeAt(i);
+            }
+            
+            const byteArray = new Uint8Array(byteNumbers);
+            return new Blob([byteArray], { type: mimeType });
+        }
 
         // DOM元素
         const canvas = document.getElementById('graphCanvas');
@@ -787,33 +946,79 @@
                 }
                 
                 // 绘制节点图片（如果有）
-                if (node.image) {
-                    // 确保图片对象已加载
-                    if (!node._imageObj) {
-                        node._imageObj = new Image();
-                        node._imageObj.onload = draw;
-                        node._imageObj.src = node.image;
-                    }
-                    
-                    if (node._imageObj && node._imageObj.complete) {
-                        ctx.save();
-                        ctx.beginPath();
-                        ctx.arc(node.x, node.y, node.radius, 0, Math.PI * 2);
-                        ctx.clip();
+                if (node.imageId || node.image) {
+                    // 优先使用 imageId（IndexedDB 方式）
+                    if (node.imageId) {
+                        // 检查是否已经缓存了图片对象
+                        if (!node._imageObj) {
+                            // 异步从 IndexedDB 获取图片
+                            getImageFromDB(node.imageId)
+                                .then(imageUrl => {
+                                    // 创建图片对象
+                                    const img = new Image();
+                                    img.onload = () => {
+                                        node._imageObj = img;
+                                        draw(); // 图片加载完成后重新绘制
+                                    };
+                                    img.onerror = () => {
+                                        console.error(`图片加载失败，ID: ${node.imageId}`);
+                                    };
+                                    img.src = imageUrl;
+                                })
+                                .catch(error => {
+                                    console.error(`从 IndexedDB 获取图片失败，ID: ${node.imageId}`, error);
+                                });
+                        }
                         
-                        // 计算图片绘制参数，保持比例填充
-                        const img = node._imageObj;
-                        const scale = Math.max(
-                            node.radius * 2 / img.width,
-                            node.radius * 2 / img.height
-                        );
-                        const drawWidth = img.width * scale;
-                        const drawHeight = img.height * scale;
-                        const drawX = node.x - drawWidth / 2;
-                        const drawY = node.y - drawHeight / 2;
+                        // 如果图片已经加载完成，绘制图片
+                        if (node._imageObj && node._imageObj.complete) {
+                            ctx.save();
+                            ctx.beginPath();
+                            ctx.arc(node.x, node.y, node.radius, 0, Math.PI * 2);
+                            ctx.clip();
+                            
+                            // 计算图片绘制参数，保持比例填充
+                            const img = node._imageObj;
+                            const scale = Math.max(
+                                node.radius * 2 / img.width,
+                                node.radius * 2 / img.height
+                            );
+                            const drawWidth = img.width * scale;
+                            const drawHeight = img.height * scale;
+                            const drawX = node.x - drawWidth / 2;
+                            const drawY = node.y - drawHeight / 2;
+                            
+                            ctx.drawImage(img, drawX, drawY, drawWidth, drawHeight);
+                            ctx.restore();
+                        }
+                    } else if (node.image) {
+                        // 兼容旧的 base64 方式
+                        if (!node._imageObj) {
+                            node._imageObj = new Image();
+                            node._imageObj.onload = draw;
+                            node._imageObj.src = node.image;
+                        }
                         
-                        ctx.drawImage(img, drawX, drawY, drawWidth, drawHeight);
-                        ctx.restore();
+                        if (node._imageObj && node._imageObj.complete) {
+                            ctx.save();
+                            ctx.beginPath();
+                            ctx.arc(node.x, node.y, node.radius, 0, Math.PI * 2);
+                            ctx.clip();
+                            
+                            // 计算图片绘制参数，保持比例填充
+                            const img = node._imageObj;
+                            const scale = Math.max(
+                                node.radius * 2 / img.width,
+                                node.radius * 2 / img.height
+                            );
+                            const drawWidth = img.width * scale;
+                            const drawHeight = img.height * scale;
+                            const drawX = node.x - drawWidth / 2;
+                            const drawY = node.y - drawHeight / 2;
+                            
+                            ctx.drawImage(img, drawX, drawY, drawWidth, drawHeight);
+                            ctx.restore();
+                        }
                     }
                 }
                 
@@ -908,7 +1113,29 @@
             
             // 更新图片显示
             const imageContainer = document.getElementById('nodeDetailsImageContainer');
-            if (node.image) {
+            
+            // 优先检查是否有 imageId（IndexedDB 方式）
+            if (node.imageId) {
+                // 显示加载状态
+                imageContainer.innerHTML = '<p style="font-size: 0.9rem; color: #888;">加载图片中...</p>';
+                
+                // 从 IndexedDB 获取图片
+                getImageFromDB(node.imageId)
+                    .then(imageUrl => {
+                        // 显示图片
+                        imageContainer.innerHTML = `
+                            <div style="position: relative; display: inline-block;">
+                                <img src="${imageUrl}" alt="节点图片" style="max-width: 200px; max-height: 150px; border-radius: 4px; border: 1px solid #ddd;">
+                                <button style="position: absolute; top: -10px; right: -10px; width: 24px; height: 24px; border-radius: 50%; border: none; background-color: #e74c3c; color: white; cursor: pointer; font-size: 14px; line-height: 24px; text-align: center; padding: 0;" onclick="showConfirmDeleteImageModal()">×</button>
+                            </div>
+                        `;
+                    })
+                    .catch(error => {
+                        console.error(`从 IndexedDB 获取图片失败，ID: ${node.imageId}`, error);
+                        imageContainer.innerHTML = '<p style="font-size: 0.9rem; color: #e74c3c;">图片加载失败</p>';
+                    });
+            } else if (node.image) {
+                // 兼容旧的 base64 方式
                 imageContainer.innerHTML = `
                     <div style="position: relative; display: inline-block;">
                         <img src="${node.image}" alt="节点图片" style="max-width: 200px; max-height: 150px; border-radius: 4px; border: 1px solid #ddd;">
@@ -924,7 +1151,22 @@
         
         // 显示确认删除图片模态框
         function showConfirmDeleteImageModal() {
-            if (state.contextMenuTarget && state.contextMenuTarget.image) {
+            if (!state.contextMenuTarget) return;
+            
+            // 优先检查是否有 imageId（IndexedDB 方式）
+            if (state.contextMenuTarget.imageId) {
+                // 从 IndexedDB 获取图片
+                getImageFromDB(state.contextMenuTarget.imageId)
+                    .then(imageUrl => {
+                        deleteImagePreview.src = imageUrl;
+                        confirmDeleteImageModal.classList.add('active');
+                    })
+                    .catch(error => {
+                        console.error(`从 IndexedDB 获取图片失败，ID: ${state.contextMenuTarget.imageId}`, error);
+                        alert('获取图片失败，无法删除');
+                    });
+            } else if (state.contextMenuTarget.image) {
+                // 兼容旧的 base64 方式
                 deleteImagePreview.src = state.contextMenuTarget.image;
                 confirmDeleteImageModal.classList.add('active');
             }
@@ -1495,16 +1737,34 @@
             }
         });
         
-        document.getElementById('confirmAddImage').addEventListener('click', () => {
+        document.getElementById('confirmAddImage').addEventListener('click', async () => {
             if (state.contextMenuTarget && state.selectedImageData) {
-                // 预加载图片
-                const img = new Image();
-                img.onload = () => {
-                    state.contextMenuTarget.image = state.selectedImageData;
-                    state.contextMenuTarget._imageObj = img; // 缓存图片对象
+                try {
+                    // 如果节点已有图片，先删除旧的
+                    if (state.contextMenuTarget.imageId) {
+                        await deleteImageFromDB(state.contextMenuTarget.imageId);
+                    }
+                    
+                    // 将 base64 转换为 Blob
+                    const blob = base64ToBlob(state.selectedImageData);
+                    
+                    // 存储到 IndexedDB
+                    const imageId = await storeImageInDB(blob);
+                    
+                    // 保存图片 ID 到节点
+                    state.contextMenuTarget.imageId = imageId;
+                    // 清除旧的图片数据
+                    state.contextMenuTarget.image = null;
+                    state.contextMenuTarget._imageObj = null;
+                    
+                    console.log(`图片已保存到 IndexedDB，ID: ${imageId}`);
+                    
+                    // 重新绘制
                     draw();
-                };
-                img.src = state.selectedImageData;
+                } catch (error) {
+                    console.error('保存图片失败:', error);
+                    alert('保存图片失败，请重试');
+                }
             }
             hideAllModals();
         });
@@ -1519,25 +1779,39 @@
         });
         
         // 确认删除图片模态框事件
-        document.getElementById('confirmDeleteImage').addEventListener('click', () => {
+        document.getElementById('confirmDeleteImage').addEventListener('click', async () => {
             if (state.contextMenuTarget) {
-                // 删除图片
-                state.contextMenuTarget.image = null;
-                state.contextMenuTarget._imageObj = null;
-                draw();
-                
-                // 关闭模态框
-                hideAllModals();
-                
-                // 显示成功提示
-                showSuccessToast('图片删除成功！');
-                
-                // 重新打开节点详情模态框，更新显示
-                setTimeout(() => {
-                    if (state.contextMenuTarget) {
-                        showNodeDetailsModal(state.contextMenuTarget);
+                try {
+                    // 如果有 imageId，从 IndexedDB 删除
+                    if (state.contextMenuTarget.imageId) {
+                        await deleteImageFromDB(state.contextMenuTarget.imageId);
+                        // 清除图片 ID
+                        state.contextMenuTarget.imageId = null;
                     }
-                }, 100);
+                    
+                    // 清除旧的图片数据（兼容旧数据）
+                    state.contextMenuTarget.image = null;
+                    state.contextMenuTarget._imageObj = null;
+                    
+                    // 重新绘制
+                    draw();
+                    
+                    // 关闭模态框
+                    hideAllModals();
+                    
+                    // 显示成功提示
+                    showSuccessToast('图片删除成功！');
+                    
+                    // 重新打开节点详情模态框，更新显示
+                    setTimeout(() => {
+                        if (state.contextMenuTarget) {
+                            showNodeDetailsModal(state.contextMenuTarget);
+                        }
+                    }, 100);
+                } catch (error) {
+                    console.error('删除图片失败:', error);
+                    alert('删除图片失败，请重试');
+                }
             }
         });
         
@@ -1589,6 +1863,12 @@
         // 初始化
         window.addEventListener('resize', resizeCanvas);
         resizeCanvas();
+        
+        // 初始化 IndexedDB
+        initIndexedDB().catch(error => {
+            console.error('IndexedDB 初始化失败:', error);
+            alert('数据库初始化失败，图片功能可能无法正常使用');
+        });
         
         // 添加一些示例节点和边
         function addSampleData() {
