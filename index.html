@@ -1625,13 +1625,16 @@
         document.getElementById('confirmAddImage').addEventListener('click', async () => {
             if (state.contextMenuTarget && state.selectedImageFile) {
                 try {
+                    // 声明 img 变量
+                    let img;
+                    
                     // 显示上传进度组
                     uploadProgressGroup.style.display = 'block';
                     uploadProgressBar.style.width = '0%';
                     uploadProgressText.textContent = '准备上传...';
                     
                     // 先预加载图片，这样可以立即显示
-                    const img = new Image();
+                    img = new Image();
                     img.src = state.selectedImageData;
                     
                     // 等待图片加载完成
