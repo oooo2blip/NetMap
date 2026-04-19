@@ -55,6 +55,15 @@ const upload = multer({
 // 静态文件服务（用于访问上传的图片）
 app.use('/uploads', express.static(UPLOADS_DIR));
 
+// 首页路由 - 返回index.html
+app.get('/', (req, res) => {
+  res.sendFile(path.join(__dirname, 'index.html'));
+});
+
+app.get('/index.html', (req, res) => {
+  res.sendFile(path.join(__dirname, 'index.html'));
+});
+
 // 健康检查接口
 app.get('/api/health', (req, res) => {
   res.json({ 
@@ -300,14 +309,16 @@ app.use((req, res) => {
 // 启动服务器
 app.listen(PORT, () => {
   console.log('========================================');
-  console.log('  NetMap 后端服务器已启动');
+  console.log('  NetMap 服务器已启动');
   console.log('========================================');
-  console.log(`  服务地址: http://localhost:${PORT}`);
+  console.log(`  主页地址: http://localhost:${PORT}`);
   console.log(`  API地址:  http://localhost:${PORT}/api`);
   console.log(`  图片目录: ${UPLOADS_DIR}`);
   console.log(`  数据目录: ${DATA_DIR}`);
   console.log('========================================');
   console.log('  可用接口:');
+  console.log('  - GET  /                      - 首页');
+  console.log('  - GET  /index.html            - 主页');
   console.log('  - GET  /api/health           - 健康检查');
   console.log('  - POST /api/images/upload    - 图片上传');
   console.log('  - DELETE /api/images/:id     - 图片删除');
