@@ -356,6 +356,13 @@
             </div>
             
             <div class="toolbar-section">
+、                <h2>数据操作</h2>
+                <button class="tool-btn" id="saveDataBtn">保存图谱</button>
+                <button class="tool-btn" id="loadDataBtn">加载图谱</button>
+                <button class="tool-btn" id="clearDataBtn">清空画布</button>
+            </div>
+            
+            <div class="toolbar-section">
                 <h2>节点属性</h2>
                 <div class="node-properties" id="nodeProperties">
                     <div class="property-item">
@@ -537,6 +544,48 @@
     <!-- 删除成功提示 -->
     <div id="successToast" style="position: fixed; top: 20px; right: 20px; background-color: #2ecc71; color: white; padding: 12px 24px; border-radius: 6px; box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15); font-size: 0.9rem; z-index: 3000; display: none; transform: translateX(100%); transition: transform 0.3s ease;">
         删除成功！
+    </div>
+    
+    <!-- 保存图谱模态框 -->
+    <div class="modal-overlay" id="saveDataModal">
+        <div class="modal">
+            <h3>保存图谱</h3>
+            <div class="form-group">
+                <label for="saveDataName">图谱名称</label>
+                <input type="text" id="saveDataName" placeholder="请输入图谱名称">
+            </div>
+            <div class="modal-buttons">
+                <button class="modal-btn cancel" id="cancelSaveData">取消</button>
+                <button class="modal-btn confirm" id="confirmSaveData">保存</button>
+            </div>
+        </div>
+    </div>
+    
+    <!-- 加载图谱模态框 -->
+    <div class="modal-overlay" id="loadDataModal">
+        <div class="modal" style="min-width: 400px; max-height: 80vh;">
+            <h3>加载图谱</h3>
+            <div class="form-group" style="max-height: 300px; overflow-y: auto;">
+                <div id="dataListContainer" style="display: flex; flex-direction: column; gap: 8px;">
+                    <p style="font-size: 0.9rem; color: #888;">正在加载保存的图谱列表...</p>
+                </div>
+            </div>
+            <div class="modal-buttons">
+                <button class="modal-btn cancel" id="cancelLoadData">关闭</button>
+            </div>
+        </div>
+    </div>
+    
+    <!-- 确认清空画布模态框 -->
+    <div class="modal-overlay" id="confirmClearModal">
+        <div class="modal">
+            <h3>确认清空</h3>
+            <p style="margin-bottom: 20px; color: #555;">确定要清空当前画布吗？此操作不可撤销，建议先保存数据。</p>
+            <div class="modal-buttons">
+                <button class="modal-btn cancel" id="cancelClear">取消</button>
+                <button class="modal-btn confirm" id="confirmClear" style="background-color: #e74c3c;">清空</button>
+            </div>
+        </div>
     </div>
 
     <script>
@@ -935,6 +984,9 @@
             addImageModal.classList.remove('active');
             nodeDetailsModal.classList.remove('active');
             confirmDeleteImageModal.classList.remove('active');
+            saveDataModal.classList.remove('active');
+            loadDataModal.classList.remove('active');
+            confirmClearModal.classList.remove('active');
             state.selectedImageData = null;
             imagePreview.classList.remove('active');
             imagePreview.src = '';
@@ -1818,6 +1870,248 @@
             
             draw();
         }
+        
+        // ==================== 数据操作功能 ====================
+        
+        // 保存图谱数据到服务器
+        async function saveGraphData(name) {
+            try {
+                // 准备要保存的数据（移除不需要序列化的临时对象）
+                const nodesToSave = state.nodes.map(node => {
+                    const { _imageObj, ...nodeWithoutImageObj } = node;
+                    return nodeWithoutImageObj;
+                });
+                
+                const response = await fetch(`${API_BASE_URL}/api/data/save`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({
+                        name: name,
+                        nodes: nodesToSave,
+                        edges: state.edges
+                    })
+                });
+                
+                const result = await response.json();
+                
+                if (!result.success) {
+                    throw new Error(result.message || '保存失败');
+                }
+                
+                console.log(`图谱已保存: ${result.data.filename}`);
+                showSuccessToast('图谱保存成功！');
+                return result;
+            } catch (error) {
+                console.error('保存图谱失败:', error);
+                throw error;
+            }
+        }
+        
+        // 从服务器获取保存的图谱列表
+        async function loadGraphList() {
+            try {
+                const response = await fetch(`${API_BASE_URL}/api/data`);
+                const result = await response.json();
+                
+                if (!result.success) {
+                    throw new Error(result.message || '获取图谱列表失败');
+                }
+                
+                return result.data;
+            } catch (error) {
+                console.error('获取图谱列表失败:', error);
+                throw error;
+            }
+        }
+        
+        // 加载指定的图谱数据
+        async function loadGraphData(filename) {
+            try {
+                const response = await fetch(`${API_BASE_URL}/api/data/${encodeURIComponent(filename)}`);
+                const result = await response.json();
+                
+                if (!result.success) {
+                    throw new Error(result.message || '加载图谱失败');
+                }
+                
+                const data = result.data;
+                
+                // 清空当前数据
+                state.nodes = [];
+                state.edges = [];
+                state.selectedNode = null;
+                state.selectedEdge = null;
+                
+                // 加载新数据
+                if (data.nodes && Array.isArray(data.nodes)) {
+                    state.nodes = data.nodes;
+                }
+                
+                if (data.edges && Array.isArray(data.edges)) {
+                    state.edges = data.edges;
+                }
+                
+                // 重置视图
+                state.pan = { x: 0, y: 0 };
+                state.zoom = 1;
+                
+                // 重置属性面板
+                nodeProperties.classList.remove('active');
+                edgeProperties.classList.remove('active');
+                selectNodeHint.style.display = 'block';
+                selectEdgeHint.style.display = 'block';
+                
+                // 重新绘制
+                draw();
+                
+                console.log(`图谱已加载: ${data.name || filename}`);
+                showSuccessToast('图谱加载成功！');
+                return result;
+            } catch (error) {
+                console.error('加载图谱失败:', error);
+                throw error;
+            }
+        }
+        
+        // 清空画布
+        function clearCanvas() {
+            state.nodes = [];
+            state.edges = [];
+            state.selectedNode = null;
+            state.selectedEdge = null;
+            state.pan = { x: 0, y: 0 };
+            state.zoom = 1;
+            
+            // 重置属性面板
+            nodeProperties.classList.remove('active');
+            edgeProperties.classList.remove('active');
+            selectNodeHint.style.display = 'block';
+            selectEdgeHint.style.display = 'block';
+            
+            draw();
+            showSuccessToast('画布已清空！');
+        }
+        
+        // 显示保存图谱模态框
+        function showSaveDataModal() {
+            document.getElementById('saveDataName').value = `图谱_${new Date().toLocaleDateString()}`;
+            saveDataModal.classList.add('active');
+            setTimeout(() => document.getElementById('saveDataName').focus(), 100);
+        }
+        
+        // 显示加载图谱模态框
+        async function showLoadDataModal() {
+            const container = document.getElementById('dataListContainer');
+            container.innerHTML = '<p style="font-size: 0.9rem; color: #888;">正在加载保存的图谱列表...</p>';
+            loadDataModal.classList.add('active');
+            
+            try {
+                const graphList = await loadGraphList();
+                
+                if (graphList.length === 0) {
+                    container.innerHTML = '<p style="font-size: 0.9rem; color: #888; text-align: center; padding: 20px;">暂无保存的图谱</p>';
+                    return;
+                }
+                
+                // 渲染列表
+                container.innerHTML = graphList.map(item => `
+                    <div class="saved-graph-item" data-filename="${item.filename}" 
+                         style="padding: 12px; border: 1px solid #ddd; border-radius: 6px; cursor: pointer; transition: all 0.2s;">
+                        <div style="font-weight: 600; color: #333; margin-bottom: 4px;">${item.name || item.filename}</div>
+                        <div style="font-size: 0.85rem; color: #666;">
+                            节点: ${item.nodeCount} | 边: ${item.edgeCount}
+                        </div>
+                        <div style="font-size: 0.8rem; color: #888; margin-top: 4px;">
+                            ${new Date(item.savedAt).toLocaleString()}
+                        </div>
+                    </div>
+                `).join('');
+                
+                // 添加点击事件
+                container.querySelectorAll('.saved-graph-item').forEach(item => {
+                    item.addEventListener('click', async () => {
+                        const filename = item.dataset.filename;
+                        try {
+                            await loadGraphData(filename);
+                            hideAllModals();
+                        } catch (error) {
+                            alert(`加载图谱失败: ${error.message}，请确保后端服务器已启动（npm start）`);
+                        }
+                    });
+                    
+                    item.addEventListener('mouseenter', () => {
+                        item.style.backgroundColor = '#f9f9f9';
+                        item.style.borderColor = '#3498db';
+                    });
+                    
+                    item.addEventListener('mouseleave', () => {
+                        item.style.backgroundColor = '';
+                        item.style.borderColor = '#ddd';
+                    });
+                });
+            } catch (error) {
+                container.innerHTML = `<p style="font-size: 0.9rem; color: #e74c3c; text-align: center; padding: 20px;">
+                    加载失败: ${error.message}<br>
+                    <span style="font-size: 0.8rem;">请确保后端服务器已启动（npm start）</span>
+                </p>`;
+            }
+        }
+        
+        // 显示确认清空模态框
+        function showConfirmClearModal() {
+            confirmClearModal.classList.add('active');
+        }
+        
+        // ==================== 数据操作按钮事件 ====================
+        
+        // 保存按钮事件
+        document.getElementById('saveDataBtn').addEventListener('click', showSaveDataModal);
+        
+        // 保存模态框确认按钮
+        document.getElementById('confirmSaveData').addEventListener('click', async () => {
+            const name = document.getElementById('saveDataName').value.trim();
+            if (!name) {
+                alert('请输入图谱名称');
+                return;
+            }
+            
+            try {
+                await saveGraphData(name);
+                hideAllModals();
+            } catch (error) {
+                alert(`保存图谱失败: ${error.message}，请确保后端服务器已启动（npm start）`);
+            }
+        });
+        
+        // 保存模态框取消按钮
+        document.getElementById('cancelSaveData').addEventListener('click', hideAllModals);
+        
+        // 加载按钮事件
+        document.getElementById('loadDataBtn').addEventListener('click', showLoadDataModal);
+        
+        // 加载模态框关闭按钮
+        document.getElementById('cancelLoadData').addEventListener('click', hideAllModals);
+        
+        // 清空按钮事件
+        document.getElementById('clearDataBtn').addEventListener('click', showConfirmClearModal);
+        
+        // 确认清空按钮
+        document.getElementById('confirmClear').addEventListener('click', () => {
+            clearCanvas();
+            hideAllModals();
+        });
+        
+        // 取消清空按钮
+        document.getElementById('cancelClear').addEventListener('click', hideAllModals);
+        
+        // 保存模态框输入框回车确认
+        document.getElementById('saveDataName').addEventListener('keypress', (e) => {
+            if (e.key === 'Enter') {
+                document.getElementById('confirmSaveData').click();
+            }
+        });
         
         // 添加示例数据
         addSampleData();
