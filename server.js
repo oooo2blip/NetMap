@@ -214,17 +214,54 @@ app.get('/api/images', (req, res) => {
   }
 });
 
+// 清理文件名，移除特殊字符
+function sanitizeFilename(name) {
+  if (!name) return 'default';
+  // 移除文件系统不允许的字符
+  let sanitized = name.replace(/[<>:"/\\|?*]/g, '_');
+  // 移除控制字符
+  sanitized = sanitized.replace(/[\x00-\x1F\x7F]/g, '');
+  // 限制长度
+  sanitized = sanitized.trim().substring(0, 50);
+  // 如果清理后为空，使用默认值
+  return sanitized || 'default';
+}
+
 // 数据保存接口（保存图谱数据）
 app.post('/api/data/save', (req, res) => {
   try {
+    console.log('收到数据保存请求');
+    console.log('请求体:', JSON.stringify(req.body, null, 2).substring(0, 500) + '...');
+    
     const { nodes, edges, name = 'default' } = req.body;
     
     if (!nodes || !edges) {
+      console.error('数据保存失败: 缺少必要的数据');
       return res.status(400).json({
         success: false,
         message: '缺少必要的数据'
       });
     }
+    
+    if (!Array.isArray(nodes)) {
+      console.error('数据保存失败: nodes 不是数组');
+      return res.status(400).json({
+        success: false,
+        message: '数据格式错误: nodes 必须是数组'
+      });
+    }
+    
+    if (!Array.isArray(edges)) {
+      console.error('数据保存失败: edges 不是数组');
+      return res.status(400).json({
+        success: false,
+        message: '数据格式错误: edges 必须是数组'
+      });
+    }
+    
+    // 清理文件名
+    const sanitizedName = sanitizeFilename(name);
+    console.log(`原始名称: "${name}", 清理后: "${sanitizedName}"`);
     
     // 构建保存的数据
     const dataToSave = {
@@ -234,11 +271,33 @@ app.post('/api/data/save', (req, res) => {
       savedAt: new Date().toISOString()
     };
     
+    // 测试 JSON 序列化
+    let jsonData;
+    try {
+      jsonData = JSON.stringify(dataToSave, null, 2);
+      console.log(`数据序列化成功，大小: ${jsonData.length} 字节`);
+    } catch (serializeError) {
+      console.error('数据序列化失败:', serializeError);
+      return res.status(500).json({
+        success: false,
+        message: '数据序列化失败',
+        error: serializeError.message
+      });
+    }
+    
     // 保存到文件
-    const filename = `${name}_${Date.now()}.json`;
+    const filename = `${sanitizedName}_${Date.now()}.json`;
     const filePath = path.join(DATA_DIR, filename);
     
-    fs.writeFileSync(filePath, JSON.stringify(dataToSave, null, 2), 'utf8');
+    console.log(`准备保存文件: ${filePath}`);
+    
+    // 确保数据目录存在
+    fs.ensureDirSync(DATA_DIR);
+    
+    // 写入文件
+    fs.writeFileSync(filePath, jsonData, 'utf8');
+    
+    console.log(`文件保存成功: ${filePath}`);
     
     res.json({
       success: true,
@@ -250,6 +309,10 @@ app.post('/api/data/save', (req, res) => {
     });
   } catch (error) {
     console.error('数据保存失败:', error);
+    console.error('数据保存失败详情:', {
+      message: error.message,
+      stack: error.stack
+    });
     res.status(500).json({
       success: false,
       message: '数据保存失败',
