@@ -490,6 +490,13 @@
                 </div>
                 <img id="imagePreview" class="image-preview" alt="预览">
             </div>
+            <div class="form-group" id="uploadProgressGroup" style="display: none;">
+                <label>上传进度</label>
+                <div style="width: 100%; height: 20px; background-color: #f0f0f0; border-radius: 10px; overflow: hidden;">
+                    <div id="uploadProgressBar" style="width: 0%; height: 100%; background-color: #4CAF50; transition: width 0.3s ease;"></div>
+                </div>
+                <p id="uploadProgressText" style="font-size: 0.9rem; color: #666; margin-top: 5px;">准备上传...</p>
+            </div>
             <div class="modal-buttons">
                 <button class="modal-btn cancel" id="cancelAddImage">取消</button>
                 <button class="modal-btn confirm" id="confirmAddImage">确认</button>
@@ -663,6 +670,11 @@
         const confirmDeleteImageModal = document.getElementById('confirmDeleteImageModal');
         const successToast = document.getElementById('successToast');
         const deleteImagePreview = document.getElementById('deleteImagePreview');
+        
+        // 上传进度相关元素
+        const uploadProgressGroup = document.getElementById('uploadProgressGroup');
+        const uploadProgressBar = document.getElementById('uploadProgressBar');
+        const uploadProgressText = document.getElementById('uploadProgressText');
 
         // 初始化画布大小
         function resizeCanvas() {
@@ -1613,6 +1625,11 @@
         document.getElementById('confirmAddImage').addEventListener('click', async () => {
             if (state.contextMenuTarget && state.selectedImageFile) {
                 try {
+                    // 显示上传进度组
+                    uploadProgressGroup.style.display = 'block';
+                    uploadProgressBar.style.width = '0%';
+                    uploadProgressText.textContent = '准备上传...';
+                    
                     // 先预加载图片，这样可以立即显示
                     const img = new Image();
                     img.src = state.selectedImageData;
@@ -1626,25 +1643,107 @@
                     // 如果节点已有图片，先从服务器删除旧的
                     if (state.contextMenuTarget.imageId) {
                         try {
-                            const deleteResponse = await fetch(`${API_BASE_URL}/api/images/${state.contextMenuTarget.imageId}`, {
+                            console.log(`准备删除旧图片，ID: ${state.contextMenuTarget.imageId}`);
+                            const deleteUrl = `${API_BASE_URL}/api/images/${state.contextMenuTarget.imageId}`;
+                            console.log(`删除请求 URL: ${deleteUrl}`);
+                            
+                            const deleteResponse = await fetch(deleteUrl, {
                                 method: 'DELETE'
                             });
-                            console.log('旧图片已从服务器删除');
+                            
+                            console.log('删除响应状态:', deleteResponse.status);
+                            console.log('删除响应状态文本:', deleteResponse.statusText);
+                            
+                            const deleteResult = await deleteResponse.json();
+                            console.log('删除响应结果:', deleteResult);
+                            
+                            if (deleteResult.success) {
+                                console.log('旧图片已从服务器删除');
+                            } else {
+                                console.warn('删除旧图片返回失败:', deleteResult.message);
+                            }
                         } catch (deleteError) {
                             console.error('删除旧图片失败:', deleteError);
+                            console.error('删除旧图片错误详情:', {
+                                message: deleteError.message,
+                                stack: deleteError.stack
+                            });
                         }
                     }
                     
                     // 上传新图片到服务器
+                    console.log('准备上传文件');
+                    console.log('文件信息:', {
+                        name: state.selectedImageFile.name,
+                        size: state.selectedImageFile.size,
+                        type: state.selectedImageFile.type
+                    });
+                    
                     const formData = new FormData();
                     formData.append('image', state.selectedImageFile);
                     
-                    const uploadResponse = await fetch(`${API_BASE_URL}/api/images/upload`, {
-                        method: 'POST',
-                        body: formData
+                    const uploadUrl = `${API_BASE_URL}/api/images/upload`;
+                    console.log('上传请求 URL:', uploadUrl);
+                    
+                    // 使用 XMLHttpRequest 以支持进度事件
+                    const uploadResult = await new Promise((resolve, reject) => {
+                        const xhr = new XMLHttpRequest();
+                        
+                        // 监听上传进度
+                        xhr.upload.addEventListener('progress', (e) => {
+                            if (e.lengthComputable) {
+                                const percentComplete = (e.loaded / e.total) * 100;
+                                console.log(`上传进度: ${percentComplete.toFixed(2)}% (${e.loaded}/${e.total} 字节)`);
+                                
+                                // 更新 UI
+                                uploadProgressBar.style.width = `${percentComplete}%`;
+                                uploadProgressText.textContent = `上传中... ${percentComplete.toFixed(0)}%`;
+                            }
+                        });
+                        
+                        // 监听加载完成
+                        xhr.addEventListener('load', () => {
+                            console.log('上传响应状态:', xhr.status);
+                            console.log('上传响应状态文本:', xhr.statusText);
+                            
+                            try {
+                                const result = JSON.parse(xhr.responseText);
+                                console.log('服务器响应结果:', result);
+                                
+                                if (xhr.status >= 200 && xhr.status < 300) {
+                                    resolve(result);
+                                } else {
+                                    reject(new Error(result.message || `上传失败，状态码: ${xhr.status}`));
+                                }
+                            } catch (parseError) {
+                                console.error('解析响应失败:', parseError);
+                                console.error('原始响应文本:', xhr.responseText);
+                                reject(new Error('解析服务器响应失败'));
+                            }
+                        });
+                        
+                        // 监听错误
+                        xhr.addEventListener('error', (e) => {
+                            console.error('上传发生错误:', e);
+                            reject(new Error('上传过程中发生网络错误'));
+                        });
+                        
+                        // 监听中止
+                        xhr.addEventListener('abort', () => {
+                            console.log('上传被中止');
+                            reject(new Error('上传被中止'));
+                        });
+                        
+                        // 打开并发送请求
+                        xhr.open('POST', uploadUrl);
+                        xhr.send(formData);
+                        
+                        console.log('上传请求已发送');
                     });
                     
-                    const uploadResult = await uploadResponse.json();
+                    // 更新进度为 100%
+                    uploadProgressBar.style.width = '100%';
+                    uploadProgressText.textContent = '上传完成！';
                     
                     if (!uploadResult.success) {
                         throw new Error(uploadResult.message || '图片上传失败');
@@ -1659,25 +1758,58 @@
                     state.contextMenuTarget.image = null;
                     
                     console.log(`图片已上传到服务器，ID: ${uploadResult.data.id}`);
+                    console.log(`图片 URL: ${state.contextMenuTarget.imageUrl}`);
                     
                     // 显示成功提示
                     showSuccessToast('图片添加成功！');
                     
                     // 重新绘制
                     draw();
+                    
+                    // 延迟隐藏进度组
+                    setTimeout(() => {
+                        uploadProgressGroup.style.display = 'none';
+                        hideAllModals();
+                        
+                        // 清除选中的图片
+                        state.selectedImageData = null;
+                        state.selectedImageFile = null;
+                        imagePreview.classList.remove('active');
+                        imagePreview.src = '';
+                    }, 1000);
+                    
+                    return;
                 } catch (error) {
                     console.error('保存图片失败:', error);
+                    console.error('保存图片失败详情:', {
+                        message: error.message,
+                        stack: error.stack
+                    });
+                    
+                    // 更新进度显示错误
+                    uploadProgressBar.style.backgroundColor = '#e74c3c';
+                    uploadProgressText.textContent = `上传失败: ${error.message}`;
+                    
                     alert(`保存图片失败: ${error.message}，请确保后端服务器已启动（npm start）`);
+                    
+                    // 延迟隐藏进度组
+                    setTimeout(() => {
+                        uploadProgressGroup.style.display = 'none';
+                        uploadProgressBar.style.backgroundColor = '#4CAF50';
+                        hideAllModals();
+                        
+                        // 清除选中的图片
+                        state.selectedImageData = null;
+                        state.selectedImageFile = null;
+                        imagePreview.classList.remove('active');
+                        imagePreview.src = '';
+                    }, 2000);
+                    
+                    return;
                 }
             } else if (!state.selectedImageFile) {
                 alert('请选择一个图片文件');
             }
-            hideAllModals();
-            // 清除选中的图片
-            state.selectedImageData = null;
-            state.selectedImageFile = null;
-            imagePreview.classList.remove('active');
-            imagePreview.src = '';
         });
         
         document.getElementById('cancelAddImage').addEventListener('click', () => {

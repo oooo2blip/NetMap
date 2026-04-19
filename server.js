@@ -12,6 +12,20 @@ app.use(cors());
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
 
+// 请求日志中间件
+app.use((req, res, next) => {
+  const start = Date.now();
+  console.log(`[${new Date().toISOString()}] ${req.method} ${req.url}`);
+  
+  // 记录响应完成
+  res.on('finish', () => {
+    const duration = Date.now() - start;
+    console.log(`[${new Date().toISOString()}] ${req.method} ${req.url} - ${res.statusCode} (${duration}ms)`);
+  });
+  
+  next();
+});
+
 // 静态文件目录
 const UPLOADS_DIR = path.join(__dirname, 'uploads');
 const DATA_DIR = path.join(__dirname, 'data');
@@ -76,15 +90,27 @@ app.get('/api/health', (req, res) => {
 // 图片上传接口
 app.post('/api/images/upload', upload.single('image'), (req, res) => {
   try {
+    console.log('收到图片上传请求');
+    
     if (!req.file) {
+      console.error('图片上传失败: 没有选择文件');
       return res.status(400).json({
         success: false,
         message: '没有选择文件'
       });
     }
     
+    console.log('上传的文件信息:', {
+      filename: req.file.filename,
+      originalname: req.file.originalname,
+      size: req.file.size,
+      mimetype: req.file.mimetype,
+      destination: req.file.destination,
+      path: req.file.path
+    });
+    
     // 返回文件信息
-    res.json({
+    const responseData = {
       success: true,
       message: '图片上传成功',
       data: {
@@ -95,9 +121,16 @@ app.post('/api/images/upload', upload.single('image'), (req, res) => {
         mimetype: req.file.mimetype,
         url: `/uploads/${req.file.filename}`
       }
-    });
+    };
+    
+    console.log('图片上传成功，返回数据:', responseData);
+    res.json(responseData);
   } catch (error) {
     console.error('图片上传失败:', error);
+    console.error('图片上传失败详情:', {
+      message: error.message,
+      stack: error.stack
+    });
     res.status(500).json({
       success: false,
       message: '图片上传失败',
@@ -110,18 +143,26 @@ app.post('/api/images/upload', upload.single('image'), (req, res) => {
 app.delete('/api/images/:imageId', (req, res) => {
   try {
     const imageId = req.params.imageId;
+    console.log('收到图片删除请求，imageId:', imageId);
+    
     const filePath = path.join(UPLOADS_DIR, imageId);
+    console.log('图片文件路径:', filePath);
     
     // 检查文件是否存在
     if (!fs.existsSync(filePath)) {
+      console.error('图片删除失败: 图片不存在，路径:', filePath);
       return res.status(404).json({
         success: false,
         message: '图片不存在'
       });
     }
     
+    console.log('图片存在，准备删除');
+    
     // 删除文件
     fs.unlinkSync(filePath);
+    
+    console.log('图片删除成功，imageId:', imageId);
     
     res.json({
       success: true,
@@ -129,6 +170,10 @@ app.delete('/api/images/:imageId', (req, res) => {
     });
   } catch (error) {
     console.error('图片删除失败:', error);
+    console.error('图片删除失败详情:', {
+      message: error.message,
+      stack: error.stack
+    });
     res.status(500).json({
       success: false,
       message: '图片删除失败',
@@ -281,8 +326,18 @@ app.get('/api/data', (req, res) => {
 // 错误处理中间件
 app.use((error, req, res, next) => {
   console.error('服务器错误:', error);
+  console.error('服务器错误详情:', {
+    message: error.message,
+    stack: error.stack,
+    request: {
+      method: req.method,
+      url: req.url,
+      headers: req.headers
+    }
+  });
   
   if (error instanceof multer.MulterError) {
+    console.error('Multer 错误:', error.code);
     if (error.code === 'LIMIT_FILE_SIZE') {
       return res.status(400).json({
         success: false,
