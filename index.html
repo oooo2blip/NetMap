@@ -625,7 +625,7 @@
             addNode: document.getElementById('addNodeTool'),
             addEdge: document.getElementById('addEdgeTool'),
             pan: document.getElementById('panTool'),
-            delete: document.getElementById('deleteTool')
+            deleteElement: document.getElementById('deleteTool')
         };
 
         // 属性输入
@@ -1112,7 +1112,7 @@
                 addNode: '添加节点',
                 addEdge: '连接节点',
                 pan: '平移画布',
-                delete: '删除元素'
+                deleteElement: '删除元素'
             };
             statusBar.textContent = `模式: ${toolNames[tool]}`;
             
@@ -1122,7 +1122,7 @@
                 addNode: 'crosshair',
                 addEdge: 'default',
                 pan: 'grab',
-                delete: 'not-allowed'
+                deleteElement: 'not-allowed'
             };
             canvas.style.cursor = cursors[tool];
         }
@@ -1288,7 +1288,7 @@
                     canvas.style.cursor = 'grabbing';
                     break;
                     
-                case 'delete':
+                case 'deleteElement':
                     if (clickedNode) {
                         deleteElement(clickedNode);
                     } else if (clickedEdge) {
@@ -1756,7 +1756,7 @@
             if (e.key === '2') setTool('addNode');
             if (e.key === '3') setTool('addEdge');
             if (e.key === '4') setTool('pan');
-            if (e.key === '5') setTool('delete');
+            if (e.key === '5') setTool('deleteElement');
             
             // Esc键关闭模态框和右键菜单
             if (e.key === 'Escape') {
