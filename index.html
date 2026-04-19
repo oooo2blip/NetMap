@@ -2016,23 +2016,72 @@
             try {
                 // 准备要保存的数据（移除不需要序列化的临时对象）
                 const nodesToSave = state.nodes.map(node => {
-                    const { _imageObj, ...nodeWithoutImageObj } = node;
-                    return nodeWithoutImageObj;
+                    return {
+                        id: node.id,
+                        x: node.x,
+                        y: node.y,
+                        label: node.label || '',
+                        color: node.color,
+                        radius: node.radius,
+                        image: node.image || null,
+                        imageId: node.imageId || null,
+                        imageUrl: node.imageUrl || null
+                    };
                 });
+                
+                const edgesToSave = state.edges.map(edge => {
+                    return {
+                        id: edge.id,
+                        from: edge.from,
+                        to: edge.to,
+                        label: edge.label || '',
+                        color: edge.color,
+                        width: edge.width
+                    };
+                });
+                
+                // 构建要发送的数据
+                const dataToSend = {
+                    name: name,
+                    nodes: nodesToSave,
+                    edges: edgesToSave
+                };
+                
+                console.log('准备保存图谱数据:', {
+                    name: name,
+                    nodeCount: nodesToSave.length,
+                    edgeCount: edgesToSave.length
+                });
+                
+                // 测试序列化是否成功
+                try {
+                    JSON.stringify(dataToSend);
+                    console.log('数据序列化成功');
+                } catch (serializeError) {
+                    console.error('数据序列化失败:', serializeError);
+                    throw new Error('数据序列化失败: ' + serializeError.message);
+                }
                 
                 const response = await fetch(`${API_BASE_URL}/api/data/save`, {
                     method: 'POST',
                     headers: {
                         'Content-Type': 'application/json'
                     },
-                    body: JSON.stringify({
-                        name: name,
-                        nodes: nodesToSave,
-                        edges: state.edges
-                    })
+                    body: JSON.stringify(dataToSend)
                 });
                 
+                console.log('服务器响应状态:', response.status);
+                
+                // 检查响应状态
+                if (!response.ok) {
+                    const errorText = await response.text();
+                    console.error('服务器返回错误:', response.status, errorText);
+                    throw new Error(`服务器错误 (${response.status}): ${errorText}`);
+                }
+                
                 const result = await response.json();
+                
+                console.log('服务器响应结果:', result);
                 
                 if (!result.success) {
                     throw new Error(result.message || '保存失败');
@@ -2043,6 +2092,10 @@
                 return result;
             } catch (error) {
                 console.error('保存图谱失败:', error);
+                console.error('保存图谱失败详情:', {
+                    message: error.message,
+                    stack: error.stack
+                });
                 throw error;
             }
         }
