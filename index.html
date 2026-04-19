@@ -418,9 +418,9 @@
     
     <!-- 右键菜单 -->
     <div class="context-menu" id="nodeContextMenu">
+        <div class="context-menu-item" data-action="details">节点详情</div>
         <div class="context-menu-item" data-action="rename">重命名节点</div>
         <div class="context-menu-item" data-action="addImage">添加图片</div>
-        <div class="context-menu-item" data-action="removeImage">移除图片</div>
         <div class="context-menu-item" data-action="delete">删除节点</div>
     </div>
     
@@ -489,6 +489,55 @@
             </div>
         </div>
     </div>
+    
+    <!-- 节点详情模态框 -->
+    <div class="modal-overlay" id="nodeDetailsModal">
+        <div class="modal" style="min-width: 400px; max-width: 500px;">
+            <h3 id="nodeDetailsTitle">节点详情</h3>
+            <div class="form-group">
+                <label>节点名称</label>
+                <p id="nodeDetailsName" style="font-size: 1rem; color: #333; padding: 8px 0;"></p>
+            </div>
+            <div class="form-group">
+                <label>节点颜色</label>
+                <div id="nodeDetailsColor" style="width: 30px; height: 30px; border-radius: 4px; border: 1px solid #ddd;"></div>
+            </div>
+            <div class="form-group">
+                <label>节点大小</label>
+                <p id="nodeDetailsRadius" style="font-size: 1rem; color: #333; padding: 8px 0;"></p>
+            </div>
+            <div class="form-group">
+                <label>节点图片</label>
+                <div id="nodeDetailsImageContainer" style="margin-top: 10px;">
+                    <p style="font-size: 0.9rem; color: #888;">该节点暂无图片</p>
+                </div>
+            </div>
+            <div class="modal-buttons">
+                <button class="modal-btn cancel" id="closeNodeDetails">关闭</button>
+            </div>
+        </div>
+    </div>
+    
+    <!-- 删除图片确认模态框 -->
+    <div class="modal-overlay" id="confirmDeleteImageModal">
+        <div class="modal">
+            <h3>确认删除图片</h3>
+            <p style="margin-bottom: 20px; color: #555;">确定要删除该节点的图片吗？此操作不可撤销。</p>
+            <div class="form-group">
+                <label>当前图片预览</label>
+                <img id="deleteImagePreview" class="image-preview active" alt="预览" style="max-height: 120px;">
+            </div>
+            <div class="modal-buttons">
+                <button class="modal-btn cancel" id="cancelDeleteImage">取消</button>
+                <button class="modal-btn confirm" id="confirmDeleteImage" style="background-color: #e74c3c;">删除</button>
+            </div>
+        </div>
+    </div>
+    
+    <!-- 删除成功提示 -->
+    <div id="successToast" style="position: fixed; top: 20px; right: 20px; background-color: #2ecc71; color: white; padding: 12px 24px; border-radius: 6px; box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15); font-size: 0.9rem; z-index: 3000; display: none; transform: translateX(100%); transition: transform 0.3s ease;">
+        删除成功！
+    </div>
 
     <script>
         // 状态管理
@@ -555,6 +604,12 @@
         const renameEdgeInput = document.getElementById('renameEdgeInput');
         const nodeImageInput = document.getElementById('nodeImageInput');
         const imagePreview = document.getElementById('imagePreview');
+        
+        // 新模态框和元素
+        const nodeDetailsModal = document.getElementById('nodeDetailsModal');
+        const confirmDeleteImageModal = document.getElementById('confirmDeleteImageModal');
+        const successToast = document.getElementById('successToast');
+        const deleteImagePreview = document.getElementById('deleteImagePreview');
 
         // 初始化画布大小
         function resizeCanvas() {
@@ -834,9 +889,59 @@
             renameNodeModal.classList.remove('active');
             renameEdgeModal.classList.remove('active');
             addImageModal.classList.remove('active');
+            nodeDetailsModal.classList.remove('active');
+            confirmDeleteImageModal.classList.remove('active');
             state.selectedImageData = null;
             imagePreview.classList.remove('active');
             imagePreview.src = '';
+        }
+        
+        // 显示节点详情模态框
+        function showNodeDetailsModal(node) {
+            state.contextMenuTarget = node;
+            
+            // 更新节点详情
+            document.getElementById('nodeDetailsTitle').textContent = `节点详情 - ${node.label}`;
+            document.getElementById('nodeDetailsName').textContent = node.label;
+            document.getElementById('nodeDetailsColor').style.backgroundColor = node.color;
+            document.getElementById('nodeDetailsRadius').textContent = `${node.radius}px`;
+            
+            // 更新图片显示
+            const imageContainer = document.getElementById('nodeDetailsImageContainer');
+            if (node.image) {
+                imageContainer.innerHTML = `
+                    <div style="position: relative; display: inline-block;">
+                        <img src="${node.image}" alt="节点图片" style="max-width: 200px; max-height: 150px; border-radius: 4px; border: 1px solid #ddd;">
+                        <button style="position: absolute; top: -10px; right: -10px; width: 24px; height: 24px; border-radius: 50%; border: none; background-color: #e74c3c; color: white; cursor: pointer; font-size: 14px; line-height: 24px; text-align: center; padding: 0;" onclick="showConfirmDeleteImageModal()">×</button>
+                    </div>
+                `;
+            } else {
+                imageContainer.innerHTML = '<p style="font-size: 0.9rem; color: #888;">该节点暂无图片</p>';
+            }
+            
+            nodeDetailsModal.classList.add('active');
+        }
+        
+        // 显示确认删除图片模态框
+        function showConfirmDeleteImageModal() {
+            if (state.contextMenuTarget && state.contextMenuTarget.image) {
+                deleteImagePreview.src = state.contextMenuTarget.image;
+                confirmDeleteImageModal.classList.add('active');
+            }
+        }
+        
+        // 显示成功提示
+        function showSuccessToast(message = '删除成功！') {
+            successToast.textContent = message;
+            successToast.style.display = 'block';
+            successToast.style.transform = 'translateX(0)';
+            
+            setTimeout(() => {
+                successToast.style.transform = 'translateX(100%)';
+                setTimeout(() => {
+                    successToast.style.display = 'none';
+                }, 300);
+            }, 2000);
         }
         
         // 显示创建节点模态框
@@ -1283,17 +1388,14 @@
                 if (!target) return;
                 
                 switch (action) {
+                    case 'details':
+                        showNodeDetailsModal(target);
+                        break;
                     case 'rename':
                         showRenameNodeModal(target);
                         break;
                     case 'addImage':
                         showAddImageModal(target);
-                        break;
-                    case 'removeImage':
-                        if (target.image) {
-                            target.image = null;
-                            draw();
-                        }
                         break;
                     case 'delete':
                         deleteElement(target);
@@ -1408,6 +1510,38 @@
         });
         
         document.getElementById('cancelAddImage').addEventListener('click', () => {
+            hideAllModals();
+        });
+        
+        // 节点详情模态框事件
+        document.getElementById('closeNodeDetails').addEventListener('click', () => {
+            hideAllModals();
+        });
+        
+        // 确认删除图片模态框事件
+        document.getElementById('confirmDeleteImage').addEventListener('click', () => {
+            if (state.contextMenuTarget) {
+                // 删除图片
+                state.contextMenuTarget.image = null;
+                state.contextMenuTarget._imageObj = null;
+                draw();
+                
+                // 关闭模态框
+                hideAllModals();
+                
+                // 显示成功提示
+                showSuccessToast('图片删除成功！');
+                
+                // 重新打开节点详情模态框，更新显示
+                setTimeout(() => {
+                    if (state.contextMenuTarget) {
+                        showNodeDetailsModal(state.contextMenuTarget);
+                    }
+                }, 100);
+            }
+        });
+        
+        document.getElementById('cancelDeleteImage').addEventListener('click', () => {
             hideAllModals();
         });
         
