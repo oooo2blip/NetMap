@@ -1740,6 +1740,16 @@
         document.getElementById('confirmAddImage').addEventListener('click', async () => {
             if (state.contextMenuTarget && state.selectedImageData) {
                 try {
+                    // 先预加载图片，这样可以立即显示
+                    const img = new Image();
+                    img.src = state.selectedImageData;
+                    
+                    // 等待图片加载完成
+                    await new Promise((resolve, reject) => {
+                        img.onload = resolve;
+                        img.onerror = reject;
+                    });
+                    
                     // 如果节点已有图片，先删除旧的
                     if (state.contextMenuTarget.imageId) {
                         await deleteImageFromDB(state.contextMenuTarget.imageId);
@@ -1753,11 +1763,15 @@
                     
                     // 保存图片 ID 到节点
                     state.contextMenuTarget.imageId = imageId;
+                    // 同时保存图片对象到缓存，以便立即显示
+                    state.contextMenuTarget._imageObj = img;
                     // 清除旧的图片数据
                     state.contextMenuTarget.image = null;
-                    state.contextMenuTarget._imageObj = null;
                     
                     console.log(`图片已保存到 IndexedDB，ID: ${imageId}`);
+                    
+                    // 显示成功提示
+                    showSuccessToast('图片添加成功！');
                     
                     // 重新绘制
                     draw();
