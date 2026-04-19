@@ -178,6 +178,168 @@
             list-style-type: disc;
             padding-left: 20px;
         }
+        
+        .context-menu {
+            position: absolute;
+            background-color: #fff;
+            border-radius: 6px;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+            min-width: 180px;
+            z-index: 1000;
+            overflow: hidden;
+            display: none;
+        }
+        
+        .context-menu.active {
+            display: block;
+        }
+        
+        .context-menu-item {
+            padding: 10px 15px;
+            cursor: pointer;
+            font-size: 0.9rem;
+            color: #333;
+            border-bottom: 1px solid #f0f0f0;
+            transition: background-color 0.2s;
+        }
+        
+        .context-menu-item:last-child {
+            border-bottom: none;
+        }
+        
+        .context-menu-item:hover {
+            background-color: #f5f5f5;
+        }
+        
+        .context-menu-item:active {
+            background-color: #e0e0e0;
+        }
+        
+        .modal-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background-color: rgba(0, 0, 0, 0.5);
+            display: none;
+            justify-content: center;
+            align-items: center;
+            z-index: 2000;
+        }
+        
+        .modal-overlay.active {
+            display: flex;
+        }
+        
+        .modal {
+            background-color: #fff;
+            border-radius: 8px;
+            padding: 25px;
+            min-width: 300px;
+            box-shadow: 0 8px 24px rgba(0, 0, 0, 0.2);
+        }
+        
+        .modal h3 {
+            margin-bottom: 15px;
+            color: #333;
+            font-size: 1.2rem;
+        }
+        
+        .modal .form-group {
+            margin-bottom: 15px;
+        }
+        
+        .modal .form-group label {
+            display: block;
+            margin-bottom: 5px;
+            font-size: 0.9rem;
+            color: #555;
+        }
+        
+        .modal .form-group input {
+            width: 100%;
+            padding: 8px;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            font-size: 0.9rem;
+        }
+        
+        .modal-buttons {
+            display: flex;
+            justify-content: flex-end;
+            gap: 10px;
+            margin-top: 20px;
+        }
+        
+        .modal-btn {
+            padding: 8px 16px;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 0.9rem;
+            transition: background-color 0.2s;
+        }
+        
+        .modal-btn.cancel {
+            background-color: #f0f0f0;
+            color: #333;
+        }
+        
+        .modal-btn.cancel:hover {
+            background-color: #e0e0e0;
+        }
+        
+        .modal-btn.confirm {
+            background-color: #4CAF50;
+            color: white;
+        }
+        
+        .modal-btn.confirm:hover {
+            background-color: #45a049;
+        }
+        
+        .file-input-wrapper {
+            position: relative;
+            overflow: hidden;
+            display: inline-block;
+        }
+        
+        .file-input-wrapper input[type=file] {
+            position: absolute;
+            left: 0;
+            top: 0;
+            opacity: 0;
+            cursor: pointer;
+            width: 100%;
+            height: 100%;
+        }
+        
+        .file-input-btn {
+            padding: 8px 16px;
+            background-color: #f0f0f0;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 0.9rem;
+            transition: background-color 0.2s;
+        }
+        
+        .file-input-btn:hover {
+            background-color: #e0e0e0;
+        }
+        
+        .image-preview {
+            max-width: 100%;
+            max-height: 150px;
+            margin-top: 10px;
+            border-radius: 4px;
+            display: none;
+        }
+        
+        .image-preview.active {
+            display: block;
+        }
     </style>
 </head>
 <body>
@@ -253,6 +415,80 @@
             </div>
         </div>
     </div>
+    
+    <!-- 右键菜单 -->
+    <div class="context-menu" id="nodeContextMenu">
+        <div class="context-menu-item" data-action="rename">重命名节点</div>
+        <div class="context-menu-item" data-action="addImage">添加图片</div>
+        <div class="context-menu-item" data-action="removeImage">移除图片</div>
+        <div class="context-menu-item" data-action="delete">删除节点</div>
+    </div>
+    
+    <div class="context-menu" id="edgeContextMenu">
+        <div class="context-menu-item" data-action="rename">重命名边</div>
+        <div class="context-menu-item" data-action="delete">删除边</div>
+    </div>
+    
+    <!-- 模态框 -->
+    <div class="modal-overlay" id="nodeNameModal">
+        <div class="modal">
+            <h3>创建节点</h3>
+            <div class="form-group">
+                <label for="newNodeName">节点名称</label>
+                <input type="text" id="newNodeName" placeholder="请输入节点名称">
+            </div>
+            <div class="modal-buttons">
+                <button class="modal-btn cancel" id="cancelNodeName">取消</button>
+                <button class="modal-btn confirm" id="confirmNodeName">确认</button>
+            </div>
+        </div>
+    </div>
+    
+    <div class="modal-overlay" id="renameNodeModal">
+        <div class="modal">
+            <h3>重命名节点</h3>
+            <div class="form-group">
+                <label for="renameNodeInput">新名称</label>
+                <input type="text" id="renameNodeInput" placeholder="请输入新名称">
+            </div>
+            <div class="modal-buttons">
+                <button class="modal-btn cancel" id="cancelRenameNode">取消</button>
+                <button class="modal-btn confirm" id="confirmRenameNode">确认</button>
+            </div>
+        </div>
+    </div>
+    
+    <div class="modal-overlay" id="renameEdgeModal">
+        <div class="modal">
+            <h3>重命名边</h3>
+            <div class="form-group">
+                <label for="renameEdgeInput">新名称</label>
+                <input type="text" id="renameEdgeInput" placeholder="请输入新名称">
+            </div>
+            <div class="modal-buttons">
+                <button class="modal-btn cancel" id="cancelRenameEdge">取消</button>
+                <button class="modal-btn confirm" id="confirmRenameEdge">确认</button>
+            </div>
+        </div>
+    </div>
+    
+    <div class="modal-overlay" id="addImageModal">
+        <div class="modal">
+            <h3>添加节点图片</h3>
+            <div class="form-group">
+                <label>选择图片</label>
+                <div class="file-input-wrapper">
+                    <button class="file-input-btn">选择文件</button>
+                    <input type="file" id="nodeImageInput" accept="image/*">
+                </div>
+                <img id="imagePreview" class="image-preview" alt="预览">
+            </div>
+            <div class="modal-buttons">
+                <button class="modal-btn cancel" id="cancelAddImage">取消</button>
+                <button class="modal-btn confirm" id="confirmAddImage">确认</button>
+            </div>
+        </div>
+    </div>
 
     <script>
         // 状态管理
@@ -267,7 +503,10 @@
             isDragging: false,
             dragStart: { x: 0, y: 0 },
             connectingFrom: null,
-            mousePos: { x: 0, y: 0 }
+            mousePos: { x: 0, y: 0 },
+            contextMenuTarget: null,
+            pendingNodeCreation: null,
+            selectedImageData: null
         };
 
         // DOM元素
@@ -299,6 +538,23 @@
         const zoomInBtn = document.getElementById('zoomIn');
         const zoomOutBtn = document.getElementById('zoomOut');
         const resetZoomBtn = document.getElementById('resetZoom');
+        
+        // 右键菜单
+        const nodeContextMenu = document.getElementById('nodeContextMenu');
+        const edgeContextMenu = document.getElementById('edgeContextMenu');
+        
+        // 模态框
+        const nodeNameModal = document.getElementById('nodeNameModal');
+        const renameNodeModal = document.getElementById('renameNodeModal');
+        const renameEdgeModal = document.getElementById('renameEdgeModal');
+        const addImageModal = document.getElementById('addImageModal');
+        
+        // 模态框元素
+        const newNodeNameInput = document.getElementById('newNodeName');
+        const renameNodeInput = document.getElementById('renameNodeInput');
+        const renameEdgeInput = document.getElementById('renameEdgeInput');
+        const nodeImageInput = document.getElementById('nodeImageInput');
+        const imagePreview = document.getElementById('imagePreview');
 
         // 初始化画布大小
         function resizeCanvas() {
@@ -475,6 +731,37 @@
                     ctx.stroke();
                 }
                 
+                // 绘制节点图片（如果有）
+                if (node.image) {
+                    // 确保图片对象已加载
+                    if (!node._imageObj) {
+                        node._imageObj = new Image();
+                        node._imageObj.onload = draw;
+                        node._imageObj.src = node.image;
+                    }
+                    
+                    if (node._imageObj && node._imageObj.complete) {
+                        ctx.save();
+                        ctx.beginPath();
+                        ctx.arc(node.x, node.y, node.radius, 0, Math.PI * 2);
+                        ctx.clip();
+                        
+                        // 计算图片绘制参数，保持比例填充
+                        const img = node._imageObj;
+                        const scale = Math.max(
+                            node.radius * 2 / img.width,
+                            node.radius * 2 / img.height
+                        );
+                        const drawWidth = img.width * scale;
+                        const drawHeight = img.height * scale;
+                        const drawX = node.x - drawWidth / 2;
+                        const drawY = node.y - drawHeight / 2;
+                        
+                        ctx.drawImage(img, drawX, drawY, drawWidth, drawHeight);
+                        ctx.restore();
+                    }
+                }
+                
                 // 绘制节点标签
                 if (node.label) {
                     ctx.fillStyle = '#fff';
@@ -514,6 +801,75 @@
                 ctx.lineTo(endX, y);
                 ctx.stroke();
             }
+        }
+        
+        // 隐藏所有右键菜单
+        function hideContextMenus() {
+            nodeContextMenu.classList.remove('active');
+            edgeContextMenu.classList.remove('active');
+            state.contextMenuTarget = null;
+        }
+        
+        // 显示节点右键菜单
+        function showNodeContextMenu(node, x, y) {
+            hideContextMenus();
+            state.contextMenuTarget = node;
+            nodeContextMenu.style.left = `${x}px`;
+            nodeContextMenu.style.top = `${y}px`;
+            nodeContextMenu.classList.add('active');
+        }
+        
+        // 显示边右键菜单
+        function showEdgeContextMenu(edge, x, y) {
+            hideContextMenus();
+            state.contextMenuTarget = edge;
+            edgeContextMenu.style.left = `${x}px`;
+            edgeContextMenu.style.top = `${y}px`;
+            edgeContextMenu.classList.add('active');
+        }
+        
+        // 隐藏所有模态框
+        function hideAllModals() {
+            nodeNameModal.classList.remove('active');
+            renameNodeModal.classList.remove('active');
+            renameEdgeModal.classList.remove('active');
+            addImageModal.classList.remove('active');
+            state.selectedImageData = null;
+            imagePreview.classList.remove('active');
+            imagePreview.src = '';
+        }
+        
+        // 显示创建节点模态框
+        function showCreateNodeModal(x, y) {
+            state.pendingNodeCreation = { x, y };
+            newNodeNameInput.value = `节点${state.nodes.length + 1}`;
+            nodeNameModal.classList.add('active');
+            setTimeout(() => newNodeNameInput.focus(), 100);
+        }
+        
+        // 显示重命名节点模态框
+        function showRenameNodeModal(node) {
+            state.contextMenuTarget = node;
+            renameNodeInput.value = node.label || '';
+            renameNodeModal.classList.add('active');
+            setTimeout(() => renameNodeInput.focus(), 100);
+        }
+        
+        // 显示重命名边模态框
+        function showRenameEdgeModal(edge) {
+            state.contextMenuTarget = edge;
+            renameEdgeInput.value = edge.label || '';
+            renameEdgeModal.classList.add('active');
+            setTimeout(() => renameEdgeInput.focus(), 100);
+        }
+        
+        // 显示添加图片模态框
+        function showAddImageModal(node) {
+            state.contextMenuTarget = node;
+            state.selectedImageData = null;
+            imagePreview.classList.remove('active');
+            imagePreview.src = '';
+            addImageModal.classList.add('active');
         }
 
         // 切换工具
@@ -596,19 +952,27 @@
             draw();
         }
 
-        // 创建新节点
-        function createNode(x, y) {
+        // 创建新节点（带名称）
+        function createNodeWithName(x, y, name) {
             const worldPos = screenToWorld(x, y);
             const node = {
                 id: `node_${Date.now()}`,
                 x: worldPos.x,
                 y: worldPos.y,
-                label: `节点${state.nodes.length + 1}`,
+                label: name || `节点${state.nodes.length + 1}`,
                 color: nodeColorInput.value,
-                radius: parseInt(nodeRadiusInput.value)
+                radius: parseInt(nodeRadiusInput.value),
+                image: null
             };
             state.nodes.push(node);
+            selectNode(node);
             draw();
+        }
+        
+        // 创建新节点（已废弃，使用createNodeWithName）
+        function createNode(x, y) {
+            // 现在创建节点时总是询问名称
+            showCreateNodeModal(x, y);
         }
 
         // 创建新边
@@ -885,6 +1249,168 @@
             draw();
         });
 
+        // 右键菜单事件
+        canvas.addEventListener('contextmenu', (e) => {
+            e.preventDefault();
+            
+            const rect = canvas.getBoundingClientRect();
+            const x = e.clientX - rect.left;
+            const y = e.clientY - rect.top;
+            
+            const clickedNode = findNodeAt(x, y);
+            const clickedEdge = findEdgeAt(x, y);
+            
+            if (clickedNode) {
+                showNodeContextMenu(clickedNode, e.clientX, e.clientY);
+            } else if (clickedEdge) {
+                showEdgeContextMenu(clickedEdge, e.clientX, e.clientY);
+            }
+        });
+        
+        // 点击空白处隐藏右键菜单
+        document.addEventListener('click', (e) => {
+            if (!nodeContextMenu.contains(e.target) && !edgeContextMenu.contains(e.target)) {
+                hideContextMenus();
+            }
+        });
+        
+        // 节点右键菜单事件
+        nodeContextMenu.querySelectorAll('.context-menu-item').forEach(item => {
+            item.addEventListener('click', () => {
+                const action = item.dataset.action;
+                const target = state.contextMenuTarget;
+                
+                if (!target) return;
+                
+                switch (action) {
+                    case 'rename':
+                        showRenameNodeModal(target);
+                        break;
+                    case 'addImage':
+                        showAddImageModal(target);
+                        break;
+                    case 'removeImage':
+                        if (target.image) {
+                            target.image = null;
+                            draw();
+                        }
+                        break;
+                    case 'delete':
+                        deleteElement(target);
+                        break;
+                }
+                
+                hideContextMenus();
+            });
+        });
+        
+        // 边右键菜单事件
+        edgeContextMenu.querySelectorAll('.context-menu-item').forEach(item => {
+            item.addEventListener('click', () => {
+                const action = item.dataset.action;
+                const target = state.contextMenuTarget;
+                
+                if (!target) return;
+                
+                switch (action) {
+                    case 'rename':
+                        showRenameEdgeModal(target);
+                        break;
+                    case 'delete':
+                        deleteElement(target);
+                        break;
+                }
+                
+                hideContextMenus();
+            });
+        });
+        
+        // 创建节点模态框事件
+        document.getElementById('confirmNodeName').addEventListener('click', () => {
+            if (state.pendingNodeCreation) {
+                const name = newNodeNameInput.value.trim() || `节点${state.nodes.length + 1}`;
+                createNodeWithName(state.pendingNodeCreation.x, state.pendingNodeCreation.y, name);
+            }
+            hideAllModals();
+        });
+        
+        document.getElementById('cancelNodeName').addEventListener('click', () => {
+            state.pendingNodeCreation = null;
+            hideAllModals();
+        });
+        
+        // 重命名节点模态框事件
+        document.getElementById('confirmRenameNode').addEventListener('click', () => {
+            if (state.contextMenuTarget) {
+                const newName = renameNodeInput.value.trim();
+                if (newName) {
+                    state.contextMenuTarget.label = newName;
+                    // 更新属性面板
+                    if (state.selectedNode === state.contextMenuTarget) {
+                        nodeNameInput.value = newName;
+                    }
+                    draw();
+                }
+            }
+            hideAllModals();
+        });
+        
+        document.getElementById('cancelRenameNode').addEventListener('click', () => {
+            hideAllModals();
+        });
+        
+        // 重命名边模态框事件
+        document.getElementById('confirmRenameEdge').addEventListener('click', () => {
+            if (state.contextMenuTarget) {
+                const newName = renameEdgeInput.value.trim();
+                if (newName !== undefined) {
+                    state.contextMenuTarget.label = newName;
+                    // 更新属性面板
+                    if (state.selectedEdge === state.contextMenuTarget) {
+                        edgeLabelInput.value = newName;
+                    }
+                    draw();
+                }
+            }
+            hideAllModals();
+        });
+        
+        document.getElementById('cancelRenameEdge').addEventListener('click', () => {
+            hideAllModals();
+        });
+        
+        // 添加图片模态框事件
+        nodeImageInput.addEventListener('change', (e) => {
+            const file = e.target.files[0];
+            if (file) {
+                const reader = new FileReader();
+                reader.onload = (event) => {
+                    state.selectedImageData = event.target.result;
+                    imagePreview.src = state.selectedImageData;
+                    imagePreview.classList.add('active');
+                };
+                reader.readAsDataURL(file);
+            }
+        });
+        
+        document.getElementById('confirmAddImage').addEventListener('click', () => {
+            if (state.contextMenuTarget && state.selectedImageData) {
+                // 预加载图片
+                const img = new Image();
+                img.onload = () => {
+                    state.contextMenuTarget.image = state.selectedImageData;
+                    state.contextMenuTarget._imageObj = img; // 缓存图片对象
+                    draw();
+                };
+                img.src = state.selectedImageData;
+            }
+            hideAllModals();
+        });
+        
+        document.getElementById('cancelAddImage').addEventListener('click', () => {
+            hideAllModals();
+        });
+        
         // 键盘事件
         document.addEventListener('keydown', (e) => {
             // Delete键删除选中元素
@@ -902,6 +1428,28 @@
             if (e.key === '3') setTool('addEdge');
             if (e.key === '4') setTool('pan');
             if (e.key === '5') setTool('delete');
+            
+            // Esc键关闭模态框和右键菜单
+            if (e.key === 'Escape') {
+                hideAllModals();
+                hideContextMenus();
+            }
+        });
+        
+        // 模态框输入框回车确认
+        [newNodeNameInput, renameNodeInput, renameEdgeInput].forEach(input => {
+            input.addEventListener('keypress', (e) => {
+                if (e.key === 'Enter') {
+                    // 触发对应确认按钮的点击
+                    if (input === newNodeNameInput) {
+                        document.getElementById('confirmNodeName').click();
+                    } else if (input === renameNodeInput) {
+                        document.getElementById('confirmRenameNode').click();
+                    } else if (input === renameEdgeInput) {
+                        document.getElementById('confirmRenameEdge').click();
+                    }
+                }
+            });
         });
 
         // 初始化
