@@ -1,0 +1,32 @@
+{
+  "name": "测试图谱",
+  "nodes": [
+    {
+      "id": "node_1",
+      "x": 100,
+      "y": 100,
+      "label": "节点1",
+      "color": "#3498db",
+      "radius": 30
+    },
+    {
+      "id": "node_2",
+      "x": 300,
+      "y": 100,
+      "label": "节点2",
+      "color": "#e74c3c",
+      "radius": 30
+    }
+  ],
+  "edges": [
+    {
+      "id": "edge_1",
+      "from": "node_1",
+      "to": "node_2",
+      "label": "关系1",
+      "color": "#95a5a6",
+      "width": 2
+    }
+  ],
+  "savedAt": "2026-04-19T06:56:20.416Z"
+}
