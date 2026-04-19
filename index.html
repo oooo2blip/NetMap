@@ -615,7 +615,8 @@
             contextMenuTarget: null,
             pendingNodeCreation: null,
             selectedImageData: null,
-            selectedImageFile: null // 用于上传的文件对象
+            selectedImageFile: null, // 用于上传的文件对象
+            pendingImageNode: null // 待添加图片的节点
         };
         
         // DOM元素
@@ -1000,6 +1001,7 @@
             loadDataModal.classList.remove('active');
             confirmClearModal.classList.remove('active');
             state.selectedImageData = null;
+            state.pendingImageNode = null; // 清空待添加图片的节点
             imagePreview.classList.remove('active');
             imagePreview.src = '';
         }
@@ -1097,6 +1099,7 @@
         // 显示添加图片模态框
         function showAddImageModal(node) {
             state.contextMenuTarget = node;
+            state.pendingImageNode = node; // 保存待添加图片的节点
             state.selectedImageData = null;
             imagePreview.classList.remove('active');
             imagePreview.src = '';
@@ -1623,7 +1626,7 @@
         });
         
         document.getElementById('confirmAddImage').addEventListener('click', async () => {
-            if (state.contextMenuTarget && state.selectedImageFile) {
+            if (state.pendingImageNode && state.selectedImageFile) {
                 try {
                     // 声明 img 变量
                     let img;
@@ -1644,10 +1647,10 @@
                     });
                     
                     // 如果节点已有图片，先从服务器删除旧的
-                    if (state.contextMenuTarget.imageId) {
+                    if (state.pendingImageNode.imageId) {
                         try {
-                            console.log(`准备删除旧图片，ID: ${state.contextMenuTarget.imageId}`);
-                            const deleteUrl = `${API_BASE_URL}/api/images/${state.contextMenuTarget.imageId}`;
+                            console.log(`准备删除旧图片，ID: ${state.pendingImageNode.imageId}`);
+                            const deleteUrl = `${API_BASE_URL}/api/images/${state.pendingImageNode.imageId}`;
                             console.log(`删除请求 URL: ${deleteUrl}`);
                             
                             const deleteResponse = await fetch(deleteUrl, {
@@ -1753,15 +1756,15 @@
                     }
                     
                     // 保存图片信息到节点
-                    state.contextMenuTarget.imageId = uploadResult.data.id;
-                    state.contextMenuTarget.imageUrl = `${API_BASE_URL}${uploadResult.data.url}`;
+                    state.pendingImageNode.imageId = uploadResult.data.id;
+                    state.pendingImageNode.imageUrl = `${API_BASE_URL}${uploadResult.data.url}`;
                     // 同时保存图片对象到缓存，以便立即显示
-                    state.contextMenuTarget._imageObj = img;
+                    state.pendingImageNode._imageObj = img;
                     // 清除旧的图片数据
-                    state.contextMenuTarget.image = null;
+                    state.pendingImageNode.image = null;
                     
                     console.log(`图片已上传到服务器，ID: ${uploadResult.data.id}`);
-                    console.log(`图片 URL: ${state.contextMenuTarget.imageUrl}`);
+                    console.log(`图片 URL: ${state.pendingImageNode.imageUrl}`);
                     
                     // 显示成功提示
                     showSuccessToast('图片添加成功！');
