@@ -1501,6 +1501,8 @@
                 
                 if (!target) return;
                 
+                hideContextMenus();
+                
                 switch (action) {
                     case 'details':
                         showNodeDetailsModal(target);
@@ -1515,8 +1517,6 @@
                         deleteElement(target);
                         break;
                 }
-                
-                hideContextMenus();
             });
         });
         
@@ -1528,6 +1528,8 @@
                 
                 if (!target) return;
                 
+                hideContextMenus();
+                
                 switch (action) {
                     case 'rename':
                         showRenameEdgeModal(target);
@@ -1536,8 +1538,6 @@
                         deleteElement(target);
                         break;
                 }
-                
-                hideContextMenus();
             });
         });
         
