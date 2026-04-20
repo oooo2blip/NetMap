@@ -226,6 +226,16 @@
             justify-content: center;
             align-items: center;
             z-index: 2000;
+            padding: 20px;
+            overflow-y: auto;
+            box-sizing: border-box;
+            min-height: 100vh;
+        }
+        
+        @supports (align-items: safe center) {
+            .modal-overlay {
+                align-items: safe center;
+            }
         }
         
         .modal-overlay.active {
@@ -3022,7 +3032,10 @@
         });
 
         // 初始化
-        window.addEventListener('resize', resizeCanvas);
+        window.addEventListener('resize', () => {
+            resizeCanvas();
+            adjustImportModalLayout();
+        });
         resizeCanvas();
         
         // 添加一些示例节点和边
@@ -3512,10 +3525,31 @@
             }
         }
         
+        // 调整导入弹窗布局
+        function adjustImportModalLayout() {
+            const importModal = document.getElementById('importDataModal');
+            if (!importModal || !importModal.classList.contains('active')) return;
+            
+            const mappingScrollContainer = importModal.querySelector('.mapping-scroll-container');
+            if (mappingScrollContainer) {
+                const importModalContent = importModal.querySelector('.import-modal-content');
+                const dataTypeSelector = importModal.querySelector('.data-type-selector');
+                
+                if (importModalContent && dataTypeSelector) {
+                    const contentRect = importModalContent.getBoundingClientRect();
+                    const selectorHeight = dataTypeSelector.offsetHeight;
+                    const padding = 20;
+                    
+                    mappingScrollContainer.style.maxHeight = `calc(${contentRect.height}px - ${selectorHeight}px - ${padding}px)`;
+                }
+            }
+        }
+        
         // 显示导入数据模态框
         function showImportDataModal() {
             resetImportState();
             document.getElementById('importDataModal').classList.add('active');
+            adjustImportModalLayout();
         }
         
         // 格式化文件大小
