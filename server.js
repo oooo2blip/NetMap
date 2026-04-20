@@ -752,7 +752,16 @@ app.post('/api/data/convert', (req, res) => {
   try {
     const { rows, mapping, dataType } = req.body;
     
+    console.log('========================================');
+    console.log('  数据转换请求');
+    console.log('========================================');
+    console.log(`  数据类型: ${dataType}`);
+    console.log(`  数据行数: ${rows ? rows.length : 0}`);
+    console.log(`  映射配置: ${JSON.stringify(mapping, null, 2)}`);
+    console.log('========================================');
+    
     if (!rows || !Array.isArray(rows)) {
+      console.error('  错误: 缺少数据行');
       return res.status(400).json({
         success: false,
         message: '缺少数据行'
@@ -760,6 +769,7 @@ app.post('/api/data/convert', (req, res) => {
     }
     
     if (!mapping) {
+      console.error('  错误: 缺少列映射配置');
       return res.status(400).json({
         success: false,
         message: '缺少列映射配置'
@@ -768,7 +778,7 @@ app.post('/api/data/convert', (req, res) => {
     
     let nodes = [];
     let edges = [];
-    const nodeIdMap = new Map(); // 用于跟踪已创建的节点
+    const nodeIdMap = new Map(); // 用于跟踪已创建的节点（key: 原始ID/标签 -> value: 节点对象）
     
     // 用于生成唯一ID的辅助函数
     function generateNodeId() {
@@ -780,13 +790,27 @@ app.post('/api/data/convert', (req, res) => {
     }
     
     // 获取或创建节点
-    function getOrCreateNode(idValue, labelValue, row) {
-      if (!idValue && !labelValue) return null;
+    function getOrCreateNode(idValue, labelValue, row, context = '') {
+      if (!idValue && !labelValue) {
+        console.log(`  [${context}] 跳过: 缺少ID和标签值`);
+        return null;
+      }
       
       const idKey = String(idValue || labelValue).trim();
       
+      console.log(`  [${context}] 查找节点: idValue=${idValue}, labelValue=${labelValue}, idKey=${idKey}`);
+      
       if (nodeIdMap.has(idKey)) {
-        return nodeIdMap.get(idKey);
+        const existingNode = nodeIdMap.get(idKey);
+        console.log(`  [${context}] 找到已存在节点: 系统ID=${existingNode.id}, 标签=${existingNode.label}`);
+        
+        // 更新标签（如果有新的标签值）
+        if (labelValue && existingNode.label !== String(labelValue)) {
+          console.log(`  [${context}] 更新节点标签: 从 "${existingNode.label}" 改为 "${labelValue}"`);
+          existingNode.label = String(labelValue);
+        }
+        
+        return existingNode;
       }
       
       const node = {
@@ -818,36 +842,95 @@ app.post('/api/data/convert', (req, res) => {
       nodes.push(node);
       nodeIdMap.set(idKey, node);
       
+      console.log(`  [${context}] 创建新节点: 系统ID=${node.id}, 原始ID=${node.originalId}, 标签=${node.label}`);
+      
       return node;
     }
     
+    // 打印节点ID映射关系
+    function printNodeIdMapping() {
+      console.log('');
+      console.log('========================================');
+      console.log('  节点ID映射关系');
+      console.log('========================================');
+      console.log(`  总节点数: ${nodeIdMap.size}`);
+      console.log('');
+      console.log('  原始ID/标签 -> 系统ID (标签)');
+      console.log('  ----------------------------------------');
+      
+      nodeIdMap.forEach((node, key) => {
+        console.log(`  "${key}" -> ${node.id} ("${node.label}")`);
+      });
+      
+      console.log('========================================');
+    }
+    
+    // 打印边的连接关系
+    function printEdgeConnections() {
+      console.log('');
+      console.log('========================================');
+      console.log('  边连接关系');
+      console.log('========================================');
+      console.log(`  总边数: ${edges.length}`);
+      console.log('');
+      console.log('  边ID: from节点 -> to节点 (标签)');
+      console.log('  ----------------------------------------');
+      
+      edges.forEach((edge, index) => {
+        const fromNode = nodes.find(n => n.id === edge.from);
+        const toNode = nodes.find(n => n.id === edge.to);
+        const fromLabel = fromNode ? fromNode.label : '未知';
+        const toLabel = toNode ? toNode.label : '未知';
+        
+        console.log(`  ${index + 1}. ${edge.id}: ${edge.from} ("${fromLabel}") -> ${edge.to} ("${toLabel}")`);
+      });
+      
+      console.log('========================================');
+    }
+    
     if (dataType === 'nodes') {
+      console.log('');
+      console.log('  处理纯节点数据...');
+      console.log('');
+      
       // 纯节点数据
       rows.forEach((row, index) => {
         const idValue = mapping.nodeId ? row[mapping.nodeId] : null;
         const labelValue = mapping.nodeLabel ? row[mapping.nodeLabel] : null;
         
-        const node = getOrCreateNode(idValue, labelValue, row);
-        if (node) {
-          // 为新节点分配位置（简单的网格布局）
-          const gridSize = Math.ceil(Math.sqrt(rows.length));
-          const rowIdx = Math.floor(index / gridSize);
-          const colIdx = index % gridSize;
-          node.x = colIdx * 150 + 200;
-          node.y = rowIdx * 150 + 200;
-        }
+        const node = getOrCreateNode(idValue, labelValue, row, `节点行${index + 1}`);
       });
+      
+      // 为所有节点分配位置（统一在最后处理，确保位置一致）
+      const nodeList = Array.from(nodeIdMap.values());
+      const gridSize = Math.ceil(Math.sqrt(nodeList.length));
+      nodeList.forEach((node, index) => {
+        const rowIdx = Math.floor(index / gridSize);
+        const colIdx = index % gridSize;
+        node.x = colIdx * 150 + 200;
+        node.y = rowIdx * 150 + 200;
+      });
+      
     } else if (dataType === 'edges') {
+      console.log('');
+      console.log('  处理纯边数据...');
+      console.log('');
+      
       // 纯边数据
       rows.forEach((row, index) => {
         const fromValue = mapping.edgeFrom ? row[mapping.edgeFrom] : null;
         const toValue = mapping.edgeTo ? row[mapping.edgeTo] : null;
         
-        if (!fromValue || !toValue) return;
+        if (!fromValue || !toValue) {
+          console.log(`  [边行${index + 1}] 跳过: 缺少from或to值`);
+          return;
+        }
+        
+        console.log(`  [边行${index + 1}] 处理边: from=${fromValue}, to=${toValue}`);
         
         // 创建或获取起点和终点节点
-        const fromNode = getOrCreateNode(fromValue, fromValue, row);
-        const toNode = getOrCreateNode(toValue, toValue, row);
+        const fromNode = getOrCreateNode(fromValue, fromValue, row, `边行${index + 1}-起点`);
+        const toNode = getOrCreateNode(toValue, toValue, row, `边行${index + 1}-终点`);
         
         if (fromNode && toNode && fromNode.id !== toNode.id) {
           const edge = {
@@ -860,10 +943,13 @@ app.post('/api/data/convert', (req, res) => {
           };
           
           edges.push(edge);
+          console.log(`  [边行${index + 1}] 创建边: ${edge.id} (${fromNode.id} -> ${toNode.id})`);
+        } else if (fromNode && toNode && fromNode.id === toNode.id) {
+          console.log(`  [边行${index + 1}] 跳过自环边: from和to是同一个节点`);
         }
       });
       
-      // 为节点分配位置
+      // 为所有节点分配位置
       const nodeList = Array.from(nodeIdMap.values());
       const gridSize = Math.ceil(Math.sqrt(nodeList.length));
       nodeList.forEach((node, index) => {
@@ -872,29 +958,41 @@ app.post('/api/data/convert', (req, res) => {
         node.x = colIdx * 150 + 200;
         node.y = rowIdx * 150 + 200;
       });
+      
     } else if (dataType === 'mixed') {
+      console.log('');
+      console.log('  处理混合数据...');
+      console.log('');
+      
       // 混合数据（每行可能包含节点和边信息）
+      // 第一遍：先处理所有节点，确保节点都被创建
+      console.log('  第一遍: 处理所有节点...');
+      console.log('');
+      
       rows.forEach((row, index) => {
-        // 首先创建节点
         const idValue = mapping.nodeId ? row[mapping.nodeId] : null;
         const labelValue = mapping.nodeLabel ? row[mapping.nodeLabel] : null;
-        const node = getOrCreateNode(idValue, labelValue, row);
         
-        if (node) {
-          const gridSize = Math.ceil(Math.sqrt(rows.length));
-          const rowIdx = Math.floor(index / gridSize);
-          const colIdx = index % gridSize;
-          node.x = colIdx * 150 + 200;
-          node.y = rowIdx * 150 + 200;
+        if (idValue || labelValue) {
+          getOrCreateNode(idValue, labelValue, row, `混合行${index + 1}-节点`);
         }
-        
-        // 然后检查是否有边信息
+      });
+      
+      // 第二遍：处理所有边，此时所有节点应该已经存在
+      console.log('');
+      console.log('  第二遍: 处理所有边...');
+      console.log('');
+      
+      rows.forEach((row, index) => {
         const fromValue = mapping.edgeFrom ? row[mapping.edgeFrom] : null;
         const toValue = mapping.edgeTo ? row[mapping.edgeTo] : null;
         
         if (fromValue && toValue) {
-          const fromNode = getOrCreateNode(fromValue, fromValue, row);
-          const toNode = getOrCreateNode(toValue, toValue, row);
+          console.log(`  [混合行${index + 1}] 处理边: from=${fromValue}, to=${toValue}`);
+          
+          // 获取或创建起点和终点节点
+          const fromNode = getOrCreateNode(fromValue, fromValue, row, `混合行${index + 1}-起点`);
+          const toNode = getOrCreateNode(toValue, toValue, row, `混合行${index + 1}-终点`);
           
           if (fromNode && toNode && fromNode.id !== toNode.id) {
             const edge = {
@@ -905,11 +1003,40 @@ app.post('/api/data/convert', (req, res) => {
               color: '#95a5a6',
               width: 2
             };
+            
             edges.push(edge);
+            console.log(`  [混合行${index + 1}] 创建边: ${edge.id} (${fromNode.id} -> ${toNode.id})`);
+          } else if (fromNode && toNode && fromNode.id === toNode.id) {
+            console.log(`  [混合行${index + 1}] 跳过自环边: from和to是同一个节点`);
           }
         }
       });
+      
+      // 为所有节点分配位置
+      console.log('');
+      console.log('  为节点分配位置...');
+      
+      const nodeList = Array.from(nodeIdMap.values());
+      const gridSize = Math.ceil(Math.sqrt(nodeList.length));
+      nodeList.forEach((node, index) => {
+        const rowIdx = Math.floor(index / gridSize);
+        const colIdx = index % gridSize;
+        node.x = colIdx * 150 + 200;
+        node.y = rowIdx * 150 + 200;
+      });
     }
+    
+    // 打印最终的映射关系
+    printNodeIdMapping();
+    printEdgeConnections();
+    
+    console.log('');
+    console.log('========================================');
+    console.log('  数据转换完成');
+    console.log('========================================');
+    console.log(`  最终节点数: ${nodes.length}`);
+    console.log(`  最终边数: ${edges.length}`);
+    console.log('========================================');
     
     res.json({
       success: true,
