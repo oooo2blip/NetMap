@@ -368,7 +368,23 @@
             min-width: 700px;
             max-width: 900px;
             max-height: 85vh;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+        }
+        
+        .import-modal-content {
+            flex: 1;
             overflow-y: auto;
+            overflow-x: hidden;
+            padding-right: 5px;
+        }
+        
+        .import-modal-footer {
+            flex-shrink: 0;
+            padding-top: 20px;
+            border-top: 1px solid #eee;
+            margin-top: 0;
         }
         
         .import-step {
@@ -985,175 +1001,177 @@
         <div class="modal import-modal">
             <h3>导入数据</h3>
             
-            <!-- 步骤指示器 -->
-            <div class="step-indicator">
-                <div class="step-item active" data-step="1">
-                    <span class="step-dot">1</span>
-                    <span>选择文件</span>
+            <div class="import-modal-content">
+                <!-- 步骤指示器 -->
+                <div class="step-indicator">
+                    <div class="step-item active" data-step="1">
+                        <span class="step-dot">1</span>
+                        <span>选择文件</span>
+                    </div>
+                    <div class="step-item" data-step="2">
+                        <span class="step-dot">2</span>
+                        <span>配置映射</span>
+                    </div>
+                    <div class="step-item" data-step="3">
+                        <span class="step-dot">3</span>
+                        <span>确认导入</span>
+                    </div>
                 </div>
-                <div class="step-item" data-step="2">
-                    <span class="step-dot">2</span>
-                    <span>配置映射</span>
+                
+                <!-- 步骤1: 选择文件 -->
+                <div class="import-step active" id="importStep1">
+                    <div class="file-drop-zone" id="fileDropZone">
+                        <div class="icon">📁</div>
+                        <p>拖拽文件到此处，或点击选择文件</p>
+                        <p style="font-size: 0.85rem; color: #999;">支持 CSV、Excel (.xlsx/.xls)、JSON 格式</p>
+                        <input type="file" id="importFileInput" accept=".csv,.xlsx,.xls,.json" style="display: none;">
+                    </div>
+                    
+                    <div class="selected-file-info" id="selectedFileInfo">
+                        <div class="file-name" id="selectedFileName"></div>
+                        <div class="file-details" id="selectedFileDetails"></div>
+                    </div>
+                    
+                    <!-- JSON 预览 -->
+                    <div class="data-preview" id="jsonPreviewSection" style="display: none;">
+                        <div class="preview-tabs">
+                            <div class="preview-tab active" id="jsonNodesTab">节点预览</div>
+                            <div class="preview-tab" id="jsonEdgesTab">边预览</div>
+                        </div>
+                        <div class="preview-content" id="jsonPreviewContent">
+                        </div>
+                    </div>
+                    
+                    <!-- 表格预览 (CSV/Excel) -->
+                    <div class="data-preview" id="tablePreviewSection" style="display: none;">
+                        <!-- Excel 工作表选择器 -->
+                        <div class="sheet-selector" id="sheetSelector" style="display: none;">
+                            <label>选择工作表:</label>
+                            <select id="sheetSelect"></select>
+                        </div>
+                        <div class="preview-content">
+                            <table class="preview-table" id="previewTable">
+                                <thead id="previewTableHead"></thead>
+                                <tbody id="previewTableBody"></tbody>
+                            </table>
+                        </div>
+                    </div>
                 </div>
-                <div class="step-item" data-step="3">
-                    <span class="step-dot">3</span>
-                    <span>确认导入</span>
+                
+                <!-- 步骤2: 配置映射 -->
+                <div class="import-step" id="importStep2">
+                    <!-- 数据类型选择 -->
+                    <div class="data-type-selector" id="dataTypeSelector">
+                        <div class="data-type-option active" data-type="nodes">
+                            <div class="type-title">节点数据</div>
+                            <div class="type-desc">每行代表一个节点</div>
+                        </div>
+                        <div class="data-type-option" data-type="edges">
+                            <div class="type-title">边数据</div>
+                            <div class="type-desc">每行代表一条边（包含起点和终点）</div>
+                        </div>
+                        <div class="data-type-option" data-type="mixed">
+                            <div class="type-title">混合数据</div>
+                            <div class="type-desc">每行包含节点和边信息</div>
+                        </div>
+                    </div>
+                    
+                    <!-- 节点映射配置 -->
+                    <div class="mapping-section" id="nodeMappingSection">
+                        <h4>节点属性映射</h4>
+                        <div class="mapping-group">
+                            <div class="mapping-group-title">必要属性</div>
+                            <div class="mapping-row">
+                                <span class="mapping-label">节点名称:</span>
+                                <select class="mapping-select" id="nodeLabelSelect"></select>
+                            </div>
+                        </div>
+                        <div class="mapping-group">
+                            <div class="mapping-group-title">可选属性</div>
+                            <div class="mapping-row">
+                                <span class="mapping-label">节点ID:</span>
+                                <select class="mapping-select" id="nodeIdSelect">
+                                    <option value="">自动生成</option>
+                                </select>
+                            </div>
+                            <div class="mapping-row">
+                                <span class="mapping-label">节点颜色:</span>
+                                <select class="mapping-select" id="nodeColorSelect">
+                                    <option value="">默认颜色</option>
+                                </select>
+                            </div>
+                            <div class="mapping-row">
+                                <span class="mapping-label">节点大小:</span>
+                                <select class="mapping-select" id="nodeRadiusSelect">
+                                    <option value="">默认大小</option>
+                                </select>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- 边映射配置 -->
+                    <div class="mapping-section" id="edgeMappingSection" style="display: none;">
+                        <h4>边属性映射</h4>
+                        <div class="mapping-group">
+                            <div class="mapping-group-title">必要属性</div>
+                            <div class="mapping-row">
+                                <span class="mapping-label">起点节点:</span>
+                                <select class="mapping-select" id="edgeFromSelect"></select>
+                            </div>
+                            <div class="mapping-row">
+                                <span class="mapping-label">终点节点:</span>
+                                <select class="mapping-select" id="edgeToSelect"></select>
+                            </div>
+                        </div>
+                        <div class="mapping-group">
+                            <div class="mapping-group-title">可选属性</div>
+                            <div class="mapping-row">
+                                <span class="mapping-label">边标签:</span>
+                                <select class="mapping-select" id="edgeLabelSelect">
+                                    <option value="">无标签</option>
+                                </select>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- 步骤3: 确认导入 -->
+                <div class="import-step" id="importStep3">
+                    <div class="import-summary">
+                        <div class="import-summary-row">
+                            <span class="summary-label">文件名称:</span>
+                            <span class="summary-value" id="summaryFileName"></span>
+                        </div>
+                        <div class="import-summary-row">
+                            <span class="summary-label">数据类型:</span>
+                            <span class="summary-value" id="summaryDataType"></span>
+                        </div>
+                        <div class="import-summary-row">
+                            <span class="summary-label">将导入节点数:</span>
+                            <span class="summary-value" id="summaryNodeCount"></span>
+                        </div>
+                        <div class="import-summary-row">
+                            <span class="summary-label">将导入边数:</span>
+                            <span class="summary-value" id="summaryEdgeCount"></span>
+                        </div>
+                    </div>
+                    
+                    <div class="import-options">
+                        <h4 style="margin-bottom: 10px; color: #333;">导入选项</h4>
+                        <div class="import-option-row">
+                            <input type="radio" id="importModeAppend" name="importMode" value="append" checked>
+                            <label for="importModeAppend">追加到当前画布（保留现有数据）</label>
+                        </div>
+                        <div class="import-option-row">
+                            <input type="radio" id="importModeReplace" name="importMode" value="replace">
+                            <label for="importModeReplace">清空后重新加载（删除现有数据）</label>
+                        </div>
+                    </div>
                 </div>
             </div>
             
-            <!-- 步骤1: 选择文件 -->
-            <div class="import-step active" id="importStep1">
-                <div class="file-drop-zone" id="fileDropZone">
-                    <div class="icon">📁</div>
-                    <p>拖拽文件到此处，或点击选择文件</p>
-                    <p style="font-size: 0.85rem; color: #999;">支持 CSV、Excel (.xlsx/.xls)、JSON 格式</p>
-                    <input type="file" id="importFileInput" accept=".csv,.xlsx,.xls,.json" style="display: none;">
-                </div>
-                
-                <div class="selected-file-info" id="selectedFileInfo">
-                    <div class="file-name" id="selectedFileName"></div>
-                    <div class="file-details" id="selectedFileDetails"></div>
-                </div>
-                
-                <!-- JSON 预览 -->
-                <div class="data-preview" id="jsonPreviewSection" style="display: none;">
-                    <div class="preview-tabs">
-                        <div class="preview-tab active" id="jsonNodesTab">节点预览</div>
-                        <div class="preview-tab" id="jsonEdgesTab">边预览</div>
-                    </div>
-                    <div class="preview-content" id="jsonPreviewContent">
-                    </div>
-                </div>
-                
-                <!-- 表格预览 (CSV/Excel) -->
-                <div class="data-preview" id="tablePreviewSection" style="display: none;">
-                    <!-- Excel 工作表选择器 -->
-                    <div class="sheet-selector" id="sheetSelector" style="display: none;">
-                        <label>选择工作表:</label>
-                        <select id="sheetSelect"></select>
-                    </div>
-                    <div class="preview-content">
-                        <table class="preview-table" id="previewTable">
-                            <thead id="previewTableHead"></thead>
-                            <tbody id="previewTableBody"></tbody>
-                        </table>
-                    </div>
-                </div>
-            </div>
-            
-            <!-- 步骤2: 配置映射 -->
-            <div class="import-step" id="importStep2">
-                <!-- 数据类型选择 -->
-                <div class="data-type-selector" id="dataTypeSelector">
-                    <div class="data-type-option active" data-type="nodes">
-                        <div class="type-title">节点数据</div>
-                        <div class="type-desc">每行代表一个节点</div>
-                    </div>
-                    <div class="data-type-option" data-type="edges">
-                        <div class="type-title">边数据</div>
-                        <div class="type-desc">每行代表一条边（包含起点和终点）</div>
-                    </div>
-                    <div class="data-type-option" data-type="mixed">
-                        <div class="type-title">混合数据</div>
-                        <div class="type-desc">每行包含节点和边信息</div>
-                    </div>
-                </div>
-                
-                <!-- 节点映射配置 -->
-                <div class="mapping-section" id="nodeMappingSection">
-                    <h4>节点属性映射</h4>
-                    <div class="mapping-group">
-                        <div class="mapping-group-title">必要属性</div>
-                        <div class="mapping-row">
-                            <span class="mapping-label">节点名称:</span>
-                            <select class="mapping-select" id="nodeLabelSelect"></select>
-                        </div>
-                    </div>
-                    <div class="mapping-group">
-                        <div class="mapping-group-title">可选属性</div>
-                        <div class="mapping-row">
-                            <span class="mapping-label">节点ID:</span>
-                            <select class="mapping-select" id="nodeIdSelect">
-                                <option value="">自动生成</option>
-                            </select>
-                        </div>
-                        <div class="mapping-row">
-                            <span class="mapping-label">节点颜色:</span>
-                            <select class="mapping-select" id="nodeColorSelect">
-                                <option value="">默认颜色</option>
-                            </select>
-                        </div>
-                        <div class="mapping-row">
-                            <span class="mapping-label">节点大小:</span>
-                            <select class="mapping-select" id="nodeRadiusSelect">
-                                <option value="">默认大小</option>
-                            </select>
-                        </div>
-                    </div>
-                </div>
-                
-                <!-- 边映射配置 -->
-                <div class="mapping-section" id="edgeMappingSection" style="display: none;">
-                    <h4>边属性映射</h4>
-                    <div class="mapping-group">
-                        <div class="mapping-group-title">必要属性</div>
-                        <div class="mapping-row">
-                            <span class="mapping-label">起点节点:</span>
-                            <select class="mapping-select" id="edgeFromSelect"></select>
-                        </div>
-                        <div class="mapping-row">
-                            <span class="mapping-label">终点节点:</span>
-                            <select class="mapping-select" id="edgeToSelect"></select>
-                        </div>
-                    </div>
-                    <div class="mapping-group">
-                        <div class="mapping-group-title">可选属性</div>
-                        <div class="mapping-row">
-                            <span class="mapping-label">边标签:</span>
-                            <select class="mapping-select" id="edgeLabelSelect">
-                                <option value="">无标签</option>
-                            </select>
-                        </div>
-                    </div>
-                </div>
-            </div>
-            
-            <!-- 步骤3: 确认导入 -->
-            <div class="import-step" id="importStep3">
-                <div class="import-summary">
-                    <div class="import-summary-row">
-                        <span class="summary-label">文件名称:</span>
-                        <span class="summary-value" id="summaryFileName"></span>
-                    </div>
-                    <div class="import-summary-row">
-                        <span class="summary-label">数据类型:</span>
-                        <span class="summary-value" id="summaryDataType"></span>
-                    </div>
-                    <div class="import-summary-row">
-                        <span class="summary-label">将导入节点数:</span>
-                        <span class="summary-value" id="summaryNodeCount"></span>
-                    </div>
-                    <div class="import-summary-row">
-                        <span class="summary-label">将导入边数:</span>
-                        <span class="summary-value" id="summaryEdgeCount"></span>
-                    </div>
-                </div>
-                
-                <div class="import-options">
-                    <h4 style="margin-bottom: 10px; color: #333;">导入选项</h4>
-                    <div class="import-option-row">
-                        <input type="radio" id="importModeAppend" name="importMode" value="append" checked>
-                        <label for="importModeAppend">追加到当前画布（保留现有数据）</label>
-                    </div>
-                    <div class="import-option-row">
-                        <input type="radio" id="importModeReplace" name="importMode" value="replace">
-                        <label for="importModeReplace">清空后重新加载（删除现有数据）</label>
-                    </div>
-                </div>
-            </div>
-            
-            <!-- 按钮区域 -->
-            <div class="modal-buttons" style="margin-top: 20px;">
+            <!-- 按钮区域 (固定在底部) -->
+            <div class="import-modal-footer modal-buttons">
                 <button class="modal-btn cancel" id="importPrevBtn" style="display: none;">上一步</button>
                 <button class="modal-btn cancel" id="importCancelBtn">取消</button>
                 <button class="modal-btn confirm" id="importNextBtn">下一步</button>
