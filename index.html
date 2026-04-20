@@ -364,69 +364,115 @@
         }
         
         // 导入数据模态框样式
-        .import-modal {
-            min-width: 700px;
-            max-width: 900px;
-            max-height: 85vh;
-            display: flex;
-            flex-direction: column;
-            overflow: hidden;
-            // 覆盖 .modal 的 padding，让内部元素自己管理 padding
-            padding: 0;
-            min-height: 0;
+        // 使用更具体的选择器和 calc() 精确计算高度
+        .modal.import-modal {
+            min-width: 700px !important;
+            max-width: 900px !important;
+            // 精确计算最大高度：视口高度 - 上下边距(40px)
+            max-height: calc(100vh - 40px) !important;
+            display: flex !important;
+            flex-direction: column !important;
+            overflow: hidden !important;
+            padding: 0 !important;
+            min-height: 0 !important;
+            // 确保不被其他样式覆盖
+            box-sizing: border-box;
         }
         
-        .import-modal > h3 {
-            padding: 25px 25px 0 25px;
-            margin-bottom: 15px;
-            flex-shrink: 0;
+        .modal.import-modal > h3 {
+            padding: 25px 25px 0 25px !important;
+            margin-bottom: 15px !important;
+            flex-shrink: 0 !important;
+            min-height: auto !important;
+            // 标题高度约为 40px (25px padding top + 15px margin bottom)
         }
         
-        .import-modal-content {
-            flex: 1;
-            overflow-y: auto;
-            overflow-x: hidden;
-            padding: 0 25px;
-            min-height: 0;
+        .modal.import-modal .import-modal-content {
+            flex: 1 1 auto !important;
+            overflow-y: auto !important;
+            overflow-x: hidden !important;
+            padding: 0 25px !important;
+            min-height: 0 !important;
+            box-sizing: border-box;
             // 添加滚动条样式
             scrollbar-width: thin;
             scrollbar-color: #ccc #f5f5f5;
         }
         
-        .import-modal-content::-webkit-scrollbar {
+        .modal.import-modal .import-modal-content::-webkit-scrollbar {
             width: 6px;
         }
         
-        .import-modal-content::-webkit-scrollbar-track {
+        .modal.import-modal .import-modal-content::-webkit-scrollbar-track {
             background: #f5f5f5;
             border-radius: 3px;
         }
         
-        .import-modal-content::-webkit-scrollbar-thumb {
+        .modal.import-modal .import-modal-content::-webkit-scrollbar-thumb {
             background: #ccc;
             border-radius: 3px;
         }
         
-        .import-modal-content::-webkit-scrollbar-thumb:hover {
+        .modal.import-modal .import-modal-content::-webkit-scrollbar-thumb:hover {
             background: #aaa;
         }
         
-        .import-modal-footer {
-            flex-shrink: 0;
-            padding: 15px 25px 25px 25px;
-            border-top: 1px solid #eee;
-            margin-top: 0;
-            min-height: auto;
+        .modal.import-modal .import-modal-footer {
+            flex-shrink: 0 !important;
+            // 固定按钮区域高度：padding 15px + 25px + border 1px + 按钮高度约 40px
+            min-height: auto !important;
+            padding: 15px 25px 25px 25px !important;
+            border-top: 1px solid #eee !important;
+            margin-top: 0 !important;
+            box-sizing: border-box;
         }
         
-        .import-step {
+        .modal.import-modal .import-step {
             display: none;
             min-height: 0;
             padding-bottom: 10px;
+            box-sizing: border-box;
         }
         
-        .import-step.active {
+        .modal.import-modal .import-step.active {
             display: block;
+        }
+        
+        // 步骤2映射配置区域的独立滚动容器
+        .modal.import-modal .mapping-scroll-container {
+            display: flex;
+            flex-direction: column;
+            min-height: 0;
+            // 计算可用高度：内容区域高度 - 数据类型选择器高度 - 边距
+            // 数据类型选择器约 100px，加上边距约 20px
+            max-height: calc(100vh - 300px);
+        }
+        
+        .modal.import-modal .mapping-scroll-content {
+            flex: 1;
+            overflow-y: auto;
+            overflow-x: hidden;
+            min-height: 0;
+            scrollbar-width: thin;
+            scrollbar-color: #ccc #f5f5f5;
+        }
+        
+        .modal.import-modal .mapping-scroll-content::-webkit-scrollbar {
+            width: 6px;
+        }
+        
+        .modal.import-modal .mapping-scroll-content::-webkit-scrollbar-track {
+            background: #f5f5f5;
+            border-radius: 3px;
+        }
+        
+        .modal.import-modal .mapping-scroll-content::-webkit-scrollbar-thumb {
+            background: #ccc;
+            border-radius: 3px;
+        }
+        
+        .modal.import-modal .mapping-scroll-content::-webkit-scrollbar-thumb:hover {
+            background: #aaa;
         }
         
         .step-indicator {
@@ -1094,7 +1140,7 @@
                 
                 <!-- 步骤2: 配置映射 -->
                 <div class="import-step" id="importStep2">
-                    <!-- 数据类型选择 -->
+                    <!-- 数据类型选择 - 固定在顶部 -->
                     <div class="data-type-selector" id="dataTypeSelector">
                         <div class="data-type-option active" data-type="nodes">
                             <div class="type-title">节点数据</div>
@@ -1110,60 +1156,65 @@
                         </div>
                     </div>
                     
-                    <!-- 节点映射配置 -->
-                    <div class="mapping-section" id="nodeMappingSection">
-                        <h4>节点属性映射</h4>
-                        <div class="mapping-group">
-                            <div class="mapping-group-title">必要属性</div>
-                            <div class="mapping-row">
-                                <span class="mapping-label">节点名称:</span>
-                                <select class="mapping-select" id="nodeLabelSelect"></select>
+                    <!-- 映射配置区域 - 独立滚动容器 -->
+                    <div class="mapping-scroll-container">
+                        <div class="mapping-scroll-content">
+                            <!-- 节点映射配置 -->
+                            <div class="mapping-section" id="nodeMappingSection">
+                                <h4>节点属性映射</h4>
+                                <div class="mapping-group">
+                                    <div class="mapping-group-title">必要属性</div>
+                                    <div class="mapping-row">
+                                        <span class="mapping-label">节点名称:</span>
+                                        <select class="mapping-select" id="nodeLabelSelect"></select>
+                                    </div>
+                                </div>
+                                <div class="mapping-group">
+                                    <div class="mapping-group-title">可选属性</div>
+                                    <div class="mapping-row">
+                                        <span class="mapping-label">节点ID:</span>
+                                        <select class="mapping-select" id="nodeIdSelect">
+                                            <option value="">自动生成</option>
+                                        </select>
+                                    </div>
+                                    <div class="mapping-row">
+                                        <span class="mapping-label">节点颜色:</span>
+                                        <select class="mapping-select" id="nodeColorSelect">
+                                            <option value="">默认颜色</option>
+                                        </select>
+                                    </div>
+                                    <div class="mapping-row">
+                                        <span class="mapping-label">节点大小:</span>
+                                        <select class="mapping-select" id="nodeRadiusSelect">
+                                            <option value="">默认大小</option>
+                                        </select>
+                                    </div>
+                                </div>
                             </div>
-                        </div>
-                        <div class="mapping-group">
-                            <div class="mapping-group-title">可选属性</div>
-                            <div class="mapping-row">
-                                <span class="mapping-label">节点ID:</span>
-                                <select class="mapping-select" id="nodeIdSelect">
-                                    <option value="">自动生成</option>
-                                </select>
-                            </div>
-                            <div class="mapping-row">
-                                <span class="mapping-label">节点颜色:</span>
-                                <select class="mapping-select" id="nodeColorSelect">
-                                    <option value="">默认颜色</option>
-                                </select>
-                            </div>
-                            <div class="mapping-row">
-                                <span class="mapping-label">节点大小:</span>
-                                <select class="mapping-select" id="nodeRadiusSelect">
-                                    <option value="">默认大小</option>
-                                </select>
-                            </div>
-                        </div>
-                    </div>
-                    
-                    <!-- 边映射配置 -->
-                    <div class="mapping-section" id="edgeMappingSection" style="display: none;">
-                        <h4>边属性映射</h4>
-                        <div class="mapping-group">
-                            <div class="mapping-group-title">必要属性</div>
-                            <div class="mapping-row">
-                                <span class="mapping-label">起点节点:</span>
-                                <select class="mapping-select" id="edgeFromSelect"></select>
-                            </div>
-                            <div class="mapping-row">
-                                <span class="mapping-label">终点节点:</span>
-                                <select class="mapping-select" id="edgeToSelect"></select>
-                            </div>
-                        </div>
-                        <div class="mapping-group">
-                            <div class="mapping-group-title">可选属性</div>
-                            <div class="mapping-row">
-                                <span class="mapping-label">边标签:</span>
-                                <select class="mapping-select" id="edgeLabelSelect">
-                                    <option value="">无标签</option>
-                                </select>
+                            
+                            <!-- 边映射配置 -->
+                            <div class="mapping-section" id="edgeMappingSection" style="display: none;">
+                                <h4>边属性映射</h4>
+                                <div class="mapping-group">
+                                    <div class="mapping-group-title">必要属性</div>
+                                    <div class="mapping-row">
+                                        <span class="mapping-label">起点节点:</span>
+                                        <select class="mapping-select" id="edgeFromSelect"></select>
+                                    </div>
+                                    <div class="mapping-row">
+                                        <span class="mapping-label">终点节点:</span>
+                                        <select class="mapping-select" id="edgeToSelect"></select>
+                                    </div>
+                                </div>
+                                <div class="mapping-group">
+                                    <div class="mapping-group-title">可选属性</div>
+                                    <div class="mapping-row">
+                                        <span class="mapping-label">边标签:</span>
+                                        <select class="mapping-select" id="edgeLabelSelect">
+                                            <option value="">无标签</option>
+                                        </select>
+                                    </div>
+                                </div>
                             </div>
                         </div>
                     </div>
