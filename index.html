@@ -371,16 +371,22 @@
             display: flex;
             flex-direction: column;
             overflow: hidden;
-            // 确保在 flex 容器中正确收缩
+            // 覆盖 .modal 的 padding，让内部元素自己管理 padding
+            padding: 0;
             min-height: 0;
+        }
+        
+        .import-modal > h3 {
+            padding: 25px 25px 0 25px;
+            margin-bottom: 15px;
+            flex-shrink: 0;
         }
         
         .import-modal-content {
             flex: 1;
             overflow-y: auto;
             overflow-x: hidden;
-            padding-right: 5px;
-            // 确保在 flex 容器中正确收缩
+            padding: 0 25px;
             min-height: 0;
             // 添加滚动条样式
             scrollbar-width: thin;
@@ -407,17 +413,16 @@
         
         .import-modal-footer {
             flex-shrink: 0;
-            padding-top: 20px;
+            padding: 15px 25px 25px 25px;
             border-top: 1px solid #eee;
             margin-top: 0;
-            // 确保按钮区域不会被压缩
             min-height: auto;
         }
         
         .import-step {
             display: none;
-            // 确保步骤内容在 flex 容器中正确处理
             min-height: 0;
+            padding-bottom: 10px;
         }
         
         .import-step.active {
