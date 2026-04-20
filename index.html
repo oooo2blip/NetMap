@@ -362,6 +362,360 @@
             color: #888;
             margin-left: auto;
         }
+        
+        // 导入数据模态框样式
+        .import-modal {
+            min-width: 700px;
+            max-width: 900px;
+            max-height: 85vh;
+            overflow-y: auto;
+        }
+        
+        .import-step {
+            display: none;
+        }
+        
+        .import-step.active {
+            display: block;
+        }
+        
+        .step-indicator {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 20px;
+            justify-content: center;
+        }
+        
+        .step-item {
+            display: flex;
+            align-items: center;
+            gap: 5px;
+            font-size: 0.85rem;
+            color: #888;
+        }
+        
+        .step-item.active {
+            color: #3498db;
+            font-weight: 600;
+        }
+        
+        .step-item.completed {
+            color: #2ecc71;
+        }
+        
+        .step-dot {
+            width: 24px;
+            height: 24px;
+            border-radius: 50%;
+            background-color: #f0f0f0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 0.8rem;
+            font-weight: 600;
+        }
+        
+        .step-item.active .step-dot {
+            background-color: #3498db;
+            color: white;
+        }
+        
+        .step-item.completed .step-dot {
+            background-color: #2ecc71;
+            color: white;
+        }
+        
+        .file-drop-zone {
+            border: 2px dashed #ddd;
+            border-radius: 8px;
+            padding: 40px 20px;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+        
+        .file-drop-zone:hover,
+        .file-drop-zone.dragover {
+            border-color: #3498db;
+            background-color: rgba(52, 152, 219, 0.05);
+        }
+        
+        .file-drop-zone p {
+            margin: 10px 0;
+            color: #666;
+        }
+        
+        .file-drop-zone .icon {
+            font-size: 3rem;
+            color: #999;
+        }
+        
+        .selected-file-info {
+            background-color: #f8f9fa;
+            border-radius: 6px;
+            padding: 15px;
+            margin-top: 15px;
+            display: none;
+        }
+        
+        .selected-file-info.active {
+            display: block;
+        }
+        
+        .file-name {
+            font-weight: 600;
+            color: #333;
+            margin-bottom: 5px;
+        }
+        
+        .file-details {
+            font-size: 0.85rem;
+            color: #666;
+        }
+        
+        .data-preview {
+            margin-top: 15px;
+            border: 1px solid #ddd;
+            border-radius: 6px;
+            overflow: hidden;
+        }
+        
+        .preview-tabs {
+            display: flex;
+            background-color: #f5f5f5;
+            border-bottom: 1px solid #ddd;
+        }
+        
+        .preview-tab {
+            padding: 10px 20px;
+            cursor: pointer;
+            font-size: 0.9rem;
+            color: #666;
+            border-bottom: 2px solid transparent;
+            transition: all 0.2s;
+        }
+        
+        .preview-tab:hover {
+            background-color: #e9e9e9;
+        }
+        
+        .preview-tab.active {
+            color: #3498db;
+            border-bottom-color: #3498db;
+            background-color: white;
+        }
+        
+        .preview-content {
+            max-height: 300px;
+            overflow: auto;
+        }
+        
+        .preview-table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 0.85rem;
+        }
+        
+        .preview-table th,
+        .preview-table td {
+            padding: 8px 12px;
+            text-align: left;
+            border-bottom: 1px solid #eee;
+        }
+        
+        .preview-table th {
+            background-color: #fafafa;
+            font-weight: 600;
+            color: #333;
+            position: sticky;
+            top: 0;
+            z-index: 1;
+        }
+        
+        .preview-table tr:hover {
+            background-color: #f9f9f9;
+        }
+        
+        .mapping-section {
+            margin-top: 20px;
+        }
+        
+        .mapping-section h4 {
+            margin-bottom: 15px;
+            color: #333;
+            font-size: 1rem;
+        }
+        
+        .data-type-selector {
+            display: flex;
+            gap: 15px;
+            margin-bottom: 20px;
+        }
+        
+        .data-type-option {
+            flex: 1;
+            padding: 15px;
+            border: 2px solid #ddd;
+            border-radius: 8px;
+            cursor: pointer;
+            text-align: center;
+            transition: all 0.2s;
+        }
+        
+        .data-type-option:hover {
+            border-color: #3498db;
+        }
+        
+        .data-type-option.active {
+            border-color: #3498db;
+            background-color: rgba(52, 152, 219, 0.05);
+        }
+        
+        .data-type-option .type-title {
+            font-weight: 600;
+            color: #333;
+            margin-bottom: 5px;
+        }
+        
+        .data-type-option .type-desc {
+            font-size: 0.8rem;
+            color: #666;
+        }
+        
+        .mapping-group {
+            background-color: #f8f9fa;
+            border-radius: 6px;
+            padding: 15px;
+            margin-bottom: 15px;
+        }
+        
+        .mapping-group-title {
+            font-weight: 600;
+            color: #333;
+            margin-bottom: 10px;
+            padding-bottom: 8px;
+            border-bottom: 1px solid #e9e9e9;
+        }
+        
+        .mapping-row {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin-bottom: 10px;
+        }
+        
+        .mapping-row:last-child {
+            margin-bottom: 0;
+        }
+        
+        .mapping-label {
+            min-width: 100px;
+            font-size: 0.9rem;
+            color: #555;
+        }
+        
+        .mapping-select {
+            flex: 1;
+            padding: 8px 12px;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            font-size: 0.9rem;
+            background-color: white;
+            cursor: pointer;
+        }
+        
+        .mapping-select:focus {
+            outline: none;
+            border-color: #3498db;
+        }
+        
+        .import-options {
+            margin-top: 20px;
+            padding-top: 15px;
+            border-top: 1px solid #e9e9e9;
+        }
+        
+        .import-option-row {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin-bottom: 10px;
+        }
+        
+        .import-option-row input[type="radio"] {
+            width: 18px;
+            height: 18px;
+            cursor: pointer;
+        }
+        
+        .import-option-row label {
+            font-size: 0.9rem;
+            color: #333;
+            cursor: pointer;
+        }
+        
+        .import-summary {
+            background-color: #e8f4f8;
+            border-radius: 6px;
+            padding: 15px;
+            margin-top: 15px;
+        }
+        
+        .import-summary-row {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 8px;
+            font-size: 0.95rem;
+        }
+        
+        .import-summary-row:last-child {
+            margin-bottom: 0;
+            font-weight: 600;
+            color: #333;
+        }
+        
+        .summary-label {
+            color: #555;
+        }
+        
+        .summary-value {
+            color: #3498db;
+            font-weight: 600;
+        }
+        
+        .sheet-selector {
+            margin-bottom: 15px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        
+        .sheet-selector label {
+            font-size: 0.9rem;
+            color: #555;
+            font-weight: 600;
+        }
+        
+        .sheet-selector select {
+            padding: 6px 12px;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            font-size: 0.9rem;
+            cursor: pointer;
+        }
+        
+        .json-preview {
+            background-color: #fafafa;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            padding: 15px;
+            font-family: 'Courier New', monospace;
+            font-size: 0.8rem;
+            max-height: 300px;
+            overflow: auto;
+            white-space: pre-wrap;
+            word-break: break-all;
+        }
     </style>
 </head>
 <body>
@@ -389,6 +743,7 @@
                 <h2>数据操作</h2>
                 <button class="tool-btn" id="saveDataBtn">保存图谱</button>
                 <button class="tool-btn" id="loadDataBtn">加载图谱</button>
+                <button class="tool-btn" id="importDataBtn">导入数据</button>
                 <button class="tool-btn" id="clearDataBtn">清空画布</button>
             </div>
             
@@ -621,6 +976,188 @@
             <div class="modal-buttons">
                 <button class="modal-btn cancel" id="cancelClear">取消</button>
                 <button class="modal-btn confirm" id="confirmClear" style="background-color: #e74c3c;">清空</button>
+            </div>
+        </div>
+    </div>
+    
+    <!-- 导入数据模态框 -->
+    <div class="modal-overlay" id="importDataModal">
+        <div class="modal import-modal">
+            <h3>导入数据</h3>
+            
+            <!-- 步骤指示器 -->
+            <div class="step-indicator">
+                <div class="step-item active" data-step="1">
+                    <span class="step-dot">1</span>
+                    <span>选择文件</span>
+                </div>
+                <div class="step-item" data-step="2">
+                    <span class="step-dot">2</span>
+                    <span>配置映射</span>
+                </div>
+                <div class="step-item" data-step="3">
+                    <span class="step-dot">3</span>
+                    <span>确认导入</span>
+                </div>
+            </div>
+            
+            <!-- 步骤1: 选择文件 -->
+            <div class="import-step active" id="importStep1">
+                <div class="file-drop-zone" id="fileDropZone">
+                    <div class="icon">📁</div>
+                    <p>拖拽文件到此处，或点击选择文件</p>
+                    <p style="font-size: 0.85rem; color: #999;">支持 CSV、Excel (.xlsx/.xls)、JSON 格式</p>
+                    <input type="file" id="importFileInput" accept=".csv,.xlsx,.xls,.json" style="display: none;">
+                </div>
+                
+                <div class="selected-file-info" id="selectedFileInfo">
+                    <div class="file-name" id="selectedFileName"></div>
+                    <div class="file-details" id="selectedFileDetails"></div>
+                </div>
+                
+                <!-- JSON 预览 -->
+                <div class="data-preview" id="jsonPreviewSection" style="display: none;">
+                    <div class="preview-tabs">
+                        <div class="preview-tab active" id="jsonNodesTab">节点预览</div>
+                        <div class="preview-tab" id="jsonEdgesTab">边预览</div>
+                    </div>
+                    <div class="preview-content" id="jsonPreviewContent">
+                    </div>
+                </div>
+                
+                <!-- 表格预览 (CSV/Excel) -->
+                <div class="data-preview" id="tablePreviewSection" style="display: none;">
+                    <!-- Excel 工作表选择器 -->
+                    <div class="sheet-selector" id="sheetSelector" style="display: none;">
+                        <label>选择工作表:</label>
+                        <select id="sheetSelect"></select>
+                    </div>
+                    <div class="preview-content">
+                        <table class="preview-table" id="previewTable">
+                            <thead id="previewTableHead"></thead>
+                            <tbody id="previewTableBody"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- 步骤2: 配置映射 -->
+            <div class="import-step" id="importStep2">
+                <!-- 数据类型选择 -->
+                <div class="data-type-selector" id="dataTypeSelector">
+                    <div class="data-type-option active" data-type="nodes">
+                        <div class="type-title">节点数据</div>
+                        <div class="type-desc">每行代表一个节点</div>
+                    </div>
+                    <div class="data-type-option" data-type="edges">
+                        <div class="type-title">边数据</div>
+                        <div class="type-desc">每行代表一条边（包含起点和终点）</div>
+                    </div>
+                    <div class="data-type-option" data-type="mixed">
+                        <div class="type-title">混合数据</div>
+                        <div class="type-desc">每行包含节点和边信息</div>
+                    </div>
+                </div>
+                
+                <!-- 节点映射配置 -->
+                <div class="mapping-section" id="nodeMappingSection">
+                    <h4>节点属性映射</h4>
+                    <div class="mapping-group">
+                        <div class="mapping-group-title">必要属性</div>
+                        <div class="mapping-row">
+                            <span class="mapping-label">节点名称:</span>
+                            <select class="mapping-select" id="nodeLabelSelect"></select>
+                        </div>
+                    </div>
+                    <div class="mapping-group">
+                        <div class="mapping-group-title">可选属性</div>
+                        <div class="mapping-row">
+                            <span class="mapping-label">节点ID:</span>
+                            <select class="mapping-select" id="nodeIdSelect">
+                                <option value="">自动生成</option>
+                            </select>
+                        </div>
+                        <div class="mapping-row">
+                            <span class="mapping-label">节点颜色:</span>
+                            <select class="mapping-select" id="nodeColorSelect">
+                                <option value="">默认颜色</option>
+                            </select>
+                        </div>
+                        <div class="mapping-row">
+                            <span class="mapping-label">节点大小:</span>
+                            <select class="mapping-select" id="nodeRadiusSelect">
+                                <option value="">默认大小</option>
+                            </select>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- 边映射配置 -->
+                <div class="mapping-section" id="edgeMappingSection" style="display: none;">
+                    <h4>边属性映射</h4>
+                    <div class="mapping-group">
+                        <div class="mapping-group-title">必要属性</div>
+                        <div class="mapping-row">
+                            <span class="mapping-label">起点节点:</span>
+                            <select class="mapping-select" id="edgeFromSelect"></select>
+                        </div>
+                        <div class="mapping-row">
+                            <span class="mapping-label">终点节点:</span>
+                            <select class="mapping-select" id="edgeToSelect"></select>
+                        </div>
+                    </div>
+                    <div class="mapping-group">
+                        <div class="mapping-group-title">可选属性</div>
+                        <div class="mapping-row">
+                            <span class="mapping-label">边标签:</span>
+                            <select class="mapping-select" id="edgeLabelSelect">
+                                <option value="">无标签</option>
+                            </select>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- 步骤3: 确认导入 -->
+            <div class="import-step" id="importStep3">
+                <div class="import-summary">
+                    <div class="import-summary-row">
+                        <span class="summary-label">文件名称:</span>
+                        <span class="summary-value" id="summaryFileName"></span>
+                    </div>
+                    <div class="import-summary-row">
+                        <span class="summary-label">数据类型:</span>
+                        <span class="summary-value" id="summaryDataType"></span>
+                    </div>
+                    <div class="import-summary-row">
+                        <span class="summary-label">将导入节点数:</span>
+                        <span class="summary-value" id="summaryNodeCount"></span>
+                    </div>
+                    <div class="import-summary-row">
+                        <span class="summary-label">将导入边数:</span>
+                        <span class="summary-value" id="summaryEdgeCount"></span>
+                    </div>
+                </div>
+                
+                <div class="import-options">
+                    <h4 style="margin-bottom: 10px; color: #333;">导入选项</h4>
+                    <div class="import-option-row">
+                        <input type="radio" id="importModeAppend" name="importMode" value="append" checked>
+                        <label for="importModeAppend">追加到当前画布（保留现有数据）</label>
+                    </div>
+                    <div class="import-option-row">
+                        <input type="radio" id="importModeReplace" name="importMode" value="replace">
+                        <label for="importModeReplace">清空后重新加载（删除现有数据）</label>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- 按钮区域 -->
+            <div class="modal-buttons" style="margin-top: 20px;">
+                <button class="modal-btn cancel" id="importPrevBtn" style="display: none;">上一步</button>
+                <button class="modal-btn cancel" id="importCancelBtn">取消</button>
+                <button class="modal-btn confirm" id="importNextBtn">下一步</button>
+                <button class="modal-btn confirm" id="importConfirmBtn" style="display: none;">确认导入</button>
             </div>
         </div>
     </div>
@@ -1355,10 +1892,13 @@
             saveDataModal.classList.remove('active');
             loadDataModal.classList.remove('active');
             confirmClearModal.classList.remove('active');
+            document.getElementById('importDataModal').classList.remove('active');
             state.selectedImageData = null;
             state.pendingImageNode = null; // 清空待添加图片的节点
             imagePreview.classList.remove('active');
             imagePreview.src = '';
+            // 重置导入状态
+            resetImportState();
         }
         
         // 显示节点详情模态框
@@ -2781,6 +3321,667 @@
                 document.getElementById('confirmSaveData').click();
             }
         });
+        
+        // ==================== 导入数据功能 ====================
+        
+        // 导入状态管理
+        const importState = {
+            currentStep: 1,
+            selectedFile: null,
+            parsedData: null,
+            fileType: '',
+            dataType: 'nodes', // nodes, edges, mixed
+            selectedSheet: '',
+            mapping: {
+                nodeId: '',
+                nodeLabel: '',
+                nodeColor: '',
+                nodeRadius: '',
+                edgeFrom: '',
+                edgeTo: '',
+                edgeLabel: ''
+            },
+            convertedNodes: [],
+            convertedEdges: [],
+            importMode: 'append' // append, replace
+        };
+        
+        // 重置导入状态
+        function resetImportState() {
+            importState.currentStep = 1;
+            importState.selectedFile = null;
+            importState.parsedData = null;
+            importState.fileType = '';
+            importState.dataType = 'nodes';
+            importState.selectedSheet = '';
+            importState.mapping = {
+                nodeId: '',
+                nodeLabel: '',
+                nodeColor: '',
+                nodeRadius: '',
+                edgeFrom: '',
+                edgeTo: '',
+                edgeLabel: ''
+            };
+            importState.convertedNodes = [];
+            importState.convertedEdges = [];
+            importState.importMode = 'append';
+            
+            // 重置UI
+            const importDataModal = document.getElementById('importDataModal');
+            if (importDataModal) {
+                // 重置步骤
+                document.querySelectorAll('.step-item').forEach(item => {
+                    item.classList.remove('active', 'completed');
+                    if (item.dataset.step === '1') {
+                        item.classList.add('active');
+                    }
+                });
+                
+                // 重置步骤内容
+                document.querySelectorAll('.import-step').forEach(step => {
+                    step.classList.remove('active');
+                });
+                document.getElementById('importStep1').classList.add('active');
+                
+                // 重置按钮
+                document.getElementById('importPrevBtn').style.display = 'none';
+                document.getElementById('importNextBtn').style.display = 'inline-block';
+                document.getElementById('importConfirmBtn').style.display = 'none';
+                
+                // 重置文件选择
+                document.getElementById('selectedFileInfo').classList.remove('active');
+                document.getElementById('jsonPreviewSection').style.display = 'none';
+                document.getElementById('tablePreviewSection').style.display = 'none';
+                document.getElementById('sheetSelector').style.display = 'none';
+                
+                // 重置数据类型选择
+                document.querySelectorAll('.data-type-option').forEach(opt => {
+                    opt.classList.remove('active');
+                    if (opt.dataset.type === 'nodes') {
+                        opt.classList.add('active');
+                    }
+                });
+                
+                // 重置映射区域显示
+                document.getElementById('nodeMappingSection').style.display = 'block';
+                document.getElementById('edgeMappingSection').style.display = 'none';
+            }
+        }
+        
+        // 显示导入数据模态框
+        function showImportDataModal() {
+            resetImportState();
+            document.getElementById('importDataModal').classList.add('active');
+        }
+        
+        // 格式化文件大小
+        function formatFileSize(bytes) {
+            if (bytes === 0) return '0 Bytes';
+            const k = 1024;
+            const sizes = ['Bytes', 'KB', 'MB', 'GB'];
+            const i = Math.floor(Math.log(bytes) / Math.log(k));
+            return parseFloat((bytes / Math.pow(k, i)).toFixed(2)) + ' ' + sizes[i];
+        }
+        
+        // 处理文件选择
+        function handleFileSelect(file) {
+            if (!file) return;
+            
+            const ext = file.name.substring(file.name.lastIndexOf('.')).toLowerCase();
+            const allowedExts = ['.csv', '.xlsx', '.xls', '.json'];
+            
+            if (!allowedExts.includes(ext)) {
+                alert('不支持的文件格式，请选择 CSV、Excel 或 JSON 文件');
+                return;
+            }
+            
+            importState.selectedFile = file;
+            
+            // 显示文件信息
+            document.getElementById('selectedFileName').textContent = file.name;
+            document.getElementById('selectedFileDetails').textContent = `大小: ${formatFileSize(file.size)}`;
+            document.getElementById('selectedFileInfo').classList.add('active');
+            
+            // 上传并解析文件
+            parseFile(file);
+        }
+        
+        // 解析文件
+        async function parseFile(file) {
+            try {
+                const formData = new FormData();
+                formData.append('file', file);
+                
+                const response = await fetch(`${API_BASE_URL}/api/data/parse`, {
+                    method: 'POST',
+                    body: formData
+                });
+                
+                const result = await response.json();
+                
+                if (!result.success) {
+                    throw new Error(result.message || '文件解析失败');
+                }
+                
+                importState.parsedData = result.data;
+                importState.fileType = result.data.fileType;
+                
+                // 根据文件类型显示预览
+                if (result.data.fileType === 'json') {
+                    showJsonPreview(result.data);
+                } else if (result.data.fileType === 'csv' || result.data.fileType === 'excel') {
+                    showTablePreview(result.data);
+                }
+                
+            } catch (error) {
+                console.error('解析文件失败:', error);
+                alert(`解析文件失败: ${error.message}，请确保后端服务器已启动（npm start）`);
+            }
+        }
+        
+        // 显示 JSON 预览
+        function showJsonPreview(data) {
+            document.getElementById('jsonPreviewSection').style.display = 'block';
+            document.getElementById('tablePreviewSection').style.display = 'none';
+            
+            // 默认显示节点预览
+            showJsonTabContent('nodes');
+            
+            // 添加标签切换事件
+            document.getElementById('jsonNodesTab').onclick = () => showJsonTabContent('nodes');
+            document.getElementById('jsonEdgesTab').onclick = () => showJsonTabContent('edges');
+        }
+        
+        // 显示 JSON 标签内容
+        function showJsonTabContent(type) {
+            const data = importState.parsedData;
+            const previewContent = document.getElementById('jsonPreviewContent');
+            
+            // 更新标签状态
+            document.getElementById('jsonNodesTab').classList.toggle('active', type === 'nodes');
+            document.getElementById('jsonEdgesTab').classList.toggle('active', type === 'edges');
+            
+            const items = type === 'nodes' ? (data.nodes || []) : (data.edges || []);
+            const totalCount = type === 'nodes' ? (data.totalNodes || 0) : (data.totalEdges || 0);
+            
+            if (items.length === 0) {
+                previewContent.innerHTML = `<p style="padding: 20px; text-align: center; color: #888;">暂无${type === 'nodes' ? '节点' : '边'}数据</p>`;
+                return;
+            }
+            
+            let html = `<p style="padding: 10px; background-color: #f5f5f5; font-size: 0.85rem; color: #666;">共 ${totalCount} 条记录（显示前 ${items.length} 条）</p>`;
+            html += '<div class="json-preview">' + JSON.stringify(items, null, 2) + '</div>';
+            
+            previewContent.innerHTML = html;
+        }
+        
+        // 显示表格预览（CSV/Excel）
+        function showTablePreview(data) {
+            document.getElementById('jsonPreviewSection').style.display = 'none';
+            document.getElementById('tablePreviewSection').style.display = 'block';
+            
+            if (data.fileType === 'excel') {
+                // Excel 文件，显示工作表选择器
+                document.getElementById('sheetSelector').style.display = 'flex';
+                const sheetSelect = document.getElementById('sheetSelect');
+                
+                // 填充工作表选项
+                sheetSelect.innerHTML = data.sheetNames.map(name => 
+                    `<option value="${name}">${name}</option>`
+                ).join('');
+                
+                // 默认选择第一个工作表
+                importState.selectedSheet = data.sheetNames[0];
+                
+                // 添加工作表切换事件
+                sheetSelect.onchange = () => {
+                    importState.selectedSheet = sheetSelect.value;
+                    renderTablePreview();
+                };
+            } else {
+                document.getElementById('sheetSelector').style.display = 'none';
+            }
+            
+            renderTablePreview();
+        }
+        
+        // 渲染表格预览
+        function renderTablePreview() {
+            const data = importState.parsedData;
+            let sheetData = null;
+            
+            if (data.fileType === 'excel') {
+                sheetData = data.sheets[importState.selectedSheet];
+            } else {
+                sheetData = {
+                    headers: data.headers,
+                    rows: data.rows,
+                    totalRows: data.totalRows,
+                    columnAnalysis: data.columnAnalysis
+                };
+            }
+            
+            if (!sheetData || !sheetData.headers || sheetData.headers.length === 0) {
+                document.getElementById('previewTableHead').innerHTML = '';
+                document.getElementById('previewTableBody').innerHTML = '<tr><td colspan="100" style="padding: 20px; text-align: center; color: #888;">暂无数据</td></tr>';
+                return;
+            }
+            
+            // 渲染表头
+            document.getElementById('previewTableHead').innerHTML = '<tr>' + 
+                sheetData.headers.map(h => `<th>${h || '(空列名)'}</th>`).join('') + 
+            '</tr>';
+            
+            // 渲染表体
+            const rowsHtml = sheetData.rows.slice(0, 50).map(row => {
+                return '<tr>' + 
+                    sheetData.headers.map(h => `<td>${row[h] !== undefined ? row[h] : ''}</td>`).join('') + 
+                '</tr>';
+            }).join('');
+            
+            document.getElementById('previewTableBody').innerHTML = rowsHtml + 
+                `<tr><td colspan="${sheetData.headers.length}" style="padding: 10px; background-color: #f5f5f5; font-size: 0.85rem; color: #666; text-align: center;">共 ${sheetData.totalRows} 条记录（显示前 ${Math.min(50, sheetData.rows.length)} 条）</td></tr>`;
+        }
+        
+        // 切换到指定步骤
+        function goToStep(step) {
+            if (step < 1 || step > 3) return;
+            
+            importState.currentStep = step;
+            
+            // 更新步骤指示器
+            document.querySelectorAll('.step-item').forEach(item => {
+                const itemStep = parseInt(item.dataset.step);
+                item.classList.remove('active', 'completed');
+                
+                if (itemStep < step) {
+                    item.classList.add('completed');
+                } else if (itemStep === step) {
+                    item.classList.add('active');
+                }
+            });
+            
+            // 更新步骤内容显示
+            document.querySelectorAll('.import-step').forEach(s => s.classList.remove('active'));
+            document.getElementById(`importStep${step}`).classList.add('active');
+            
+            // 更新按钮状态
+            const prevBtn = document.getElementById('importPrevBtn');
+            const nextBtn = document.getElementById('importNextBtn');
+            const confirmBtn = document.getElementById('importConfirmBtn');
+            
+            prevBtn.style.display = step > 1 ? 'inline-block' : 'none';
+            nextBtn.style.display = step < 3 ? 'inline-block' : 'none';
+            confirmBtn.style.display = step === 3 ? 'inline-block' : 'none';
+            
+            // 步骤2: 初始化映射下拉框
+            if (step === 2) {
+                initMappingSelects();
+            }
+            
+            // 步骤3: 准备导入确认
+            if (step === 3) {
+                prepareImportSummary();
+            }
+        }
+        
+        // 初始化映射下拉框
+        function initMappingSelects() {
+            const data = importState.parsedData;
+            let headers = [];
+            let columnAnalysis = null;
+            
+            if (data.fileType === 'json') {
+                // JSON 格式不需要映射配置，直接使用数据
+                document.getElementById('dataTypeSelector').style.display = 'none';
+                document.getElementById('nodeMappingSection').style.display = 'none';
+                document.getElementById('edgeMappingSection').style.display = 'none';
+                
+                // 直接使用解析的数据
+                importState.convertedNodes = data.nodes || [];
+                importState.convertedEdges = data.edges || [];
+                
+                return;
+            }
+            
+            // CSV/Excel 格式需要映射配置
+            document.getElementById('dataTypeSelector').style.display = 'flex';
+            
+            if (data.fileType === 'excel') {
+                const sheetData = data.sheets[importState.selectedSheet];
+                headers = sheetData.headers || [];
+                columnAnalysis = sheetData.columnAnalysis;
+            } else {
+                headers = data.headers || [];
+                columnAnalysis = data.columnAnalysis;
+            }
+            
+            // 填充所有下拉框
+            const selectIds = [
+                'nodeIdSelect', 'nodeLabelSelect', 'nodeColorSelect', 'nodeRadiusSelect',
+                'edgeFromSelect', 'edgeToSelect', 'edgeLabelSelect'
+            ];
+            
+            selectIds.forEach(id => {
+                const select = document.getElementById(id);
+                if (!select) return;
+                
+                // 保留默认选项
+                const defaultOption = select.querySelector('option[value=""]');
+                const defaultHtml = defaultOption ? defaultOption.outerHTML : '';
+                
+                select.innerHTML = defaultHtml + headers.map(h => 
+                    `<option value="${h}">${h || '(空列名)'}</option>`
+                ).join('');
+            });
+            
+            // 根据列分析自动选择映射
+            if (columnAnalysis) {
+                // 节点标签
+                if (columnAnalysis.possibleNodeLabelColumns && columnAnalysis.possibleNodeLabelColumns.length > 0) {
+                    document.getElementById('nodeLabelSelect').value = columnAnalysis.possibleNodeLabelColumns[0];
+                }
+                
+                // 节点ID
+                if (columnAnalysis.possibleNodeIdColumns && columnAnalysis.possibleNodeIdColumns.length > 0) {
+                    document.getElementById('nodeIdSelect').value = columnAnalysis.possibleNodeIdColumns[0];
+                }
+                
+                // 边的起点和终点
+                if (columnAnalysis.possibleFromColumns && columnAnalysis.possibleFromColumns.length > 0) {
+                    document.getElementById('edgeFromSelect').value = columnAnalysis.possibleFromColumns[0];
+                }
+                if (columnAnalysis.possibleToColumns && columnAnalysis.possibleToColumns.length > 0) {
+                    document.getElementById('edgeToSelect').value = columnAnalysis.possibleToColumns[0];
+                }
+                
+                // 边标签
+                if (columnAnalysis.possibleEdgeLabelColumns && columnAnalysis.possibleEdgeLabelColumns.length > 0) {
+                    document.getElementById('edgeLabelSelect').value = columnAnalysis.possibleEdgeLabelColumns[0];
+                }
+                
+                // 颜色
+                if (columnAnalysis.possibleColorColumns && columnAnalysis.possibleColorColumns.length > 0) {
+                    document.getElementById('nodeColorSelect').value = columnAnalysis.possibleColorColumns[0];
+                }
+                
+                // 大小
+                if (columnAnalysis.possibleRadiusColumns && columnAnalysis.possibleRadiusColumns.length > 0) {
+                    document.getElementById('nodeRadiusSelect').value = columnAnalysis.possibleRadiusColumns[0];
+                }
+            }
+        }
+        
+        // 切换数据类型
+        function setDataType(type) {
+            importState.dataType = type;
+            
+            // 更新UI
+            document.querySelectorAll('.data-type-option').forEach(opt => {
+                opt.classList.toggle('active', opt.dataset.type === type);
+            });
+            
+            // 显示/隐藏对应的映射区域
+            if (type === 'nodes') {
+                document.getElementById('nodeMappingSection').style.display = 'block';
+                document.getElementById('edgeMappingSection').style.display = 'none';
+            } else if (type === 'edges') {
+                document.getElementById('nodeMappingSection').style.display = 'none';
+                document.getElementById('edgeMappingSection').style.display = 'block';
+            } else if (type === 'mixed') {
+                document.getElementById('nodeMappingSection').style.display = 'block';
+                document.getElementById('edgeMappingSection').style.display = 'block';
+            }
+        }
+        
+        // 准备导入摘要
+        async function prepareImportSummary() {
+            const data = importState.parsedData;
+            
+            // 更新文件名称
+            document.getElementById('summaryFileName').textContent = data.fileName || importState.selectedFile?.name || '';
+            
+            // 更新数据类型
+            const typeLabels = {
+                nodes: '节点数据',
+                edges: '边数据',
+                mixed: '混合数据'
+            };
+            document.getElementById('summaryDataType').textContent = data.fileType === 'json' ? 'JSON 格式' : typeLabels[importState.dataType];
+            
+            // 如果是 JSON 格式，直接使用已解析的数据
+            if (data.fileType === 'json') {
+                document.getElementById('summaryNodeCount').textContent = importState.convertedNodes.length;
+                document.getElementById('summaryEdgeCount').textContent = importState.convertedEdges.length;
+                return;
+            }
+            
+            // 收集映射配置
+            const mapping = {
+                nodeId: document.getElementById('nodeIdSelect').value,
+                nodeLabel: document.getElementById('nodeLabelSelect').value,
+                nodeColor: document.getElementById('nodeColorSelect').value,
+                nodeRadius: document.getElementById('nodeRadiusSelect').value,
+                edgeFrom: document.getElementById('edgeFromSelect').value,
+                edgeTo: document.getElementById('edgeToSelect').value,
+                edgeLabel: document.getElementById('edgeLabelSelect').value
+            };
+            
+            importState.mapping = mapping;
+            
+            // 验证必要的映射
+            if (importState.dataType === 'nodes' || importState.dataType === 'mixed') {
+                if (!mapping.nodeLabel) {
+                    alert('请选择节点名称的列映射');
+                    goToStep(2);
+                    return;
+                }
+            }
+            
+            if (importState.dataType === 'edges' || importState.dataType === 'mixed') {
+                if (!mapping.edgeFrom || !mapping.edgeTo) {
+                    alert('请选择边的起点和终点列映射');
+                    goToStep(2);
+                    return;
+                }
+            }
+            
+            // 获取数据行
+            let rows = [];
+            if (data.fileType === 'excel') {
+                const sheetData = data.sheets[importState.selectedSheet];
+                rows = sheetData.rows || [];
+            } else {
+                rows = data.rows || [];
+            }
+            
+            try {
+                // 调用后端转换 API
+                const response = await fetch(`${API_BASE_URL}/api/data/convert`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({
+                        rows: rows,
+                        mapping: mapping,
+                        dataType: importState.dataType
+                    })
+                });
+                
+                const result = await response.json();
+                
+                if (!result.success) {
+                    throw new Error(result.message || '数据转换失败');
+                }
+                
+                importState.convertedNodes = result.data.nodes || [];
+                importState.convertedEdges = result.data.edges || [];
+                
+                // 更新摘要
+                document.getElementById('summaryNodeCount').textContent = result.data.totalNodes || 0;
+                document.getElementById('summaryEdgeCount').textContent = result.data.totalEdges || 0;
+                
+            } catch (error) {
+                console.error('转换数据失败:', error);
+                alert(`转换数据失败: ${error.message}，请确保后端服务器已启动（npm start）`);
+                goToStep(2);
+            }
+        }
+        
+        // 执行导入
+        function executeImport() {
+            const nodes = importState.convertedNodes || [];
+            const edges = importState.convertedEdges || [];
+            
+            if (nodes.length === 0 && edges.length === 0) {
+                alert('没有可导入的数据');
+                return;
+            }
+            
+            // 获取导入模式
+            const modeAppend = document.getElementById('importModeAppend').checked;
+            importState.importMode = modeAppend ? 'append' : 'replace';
+            
+            // 执行导入
+            if (importState.importMode === 'replace') {
+                // 清空现有数据
+                state.nodes = [];
+                state.edges = [];
+                state.selectedNode = null;
+                state.selectedEdge = null;
+                state.pan = { x: 0, y: 0 };
+                state.zoom = 1;
+                
+                // 重置属性面板
+                nodeProperties.classList.remove('active');
+                edgeProperties.classList.remove('active');
+                selectNodeHint.style.display = 'block';
+                selectEdgeHint.style.display = 'block';
+            }
+            
+            // 为新节点分配位置（如果还没有位置）
+            const existingNodeCount = state.nodes.length;
+            const gridSize = Math.ceil(Math.sqrt(existingNodeCount + nodes.length));
+            
+            nodes.forEach((node, index) => {
+                // 如果节点没有 x/y 坐标，分配位置
+                if (node.x === undefined || node.y === undefined || node.x === 0 && node.y === 0) {
+                    const globalIndex = existingNodeCount + index;
+                    const rowIdx = Math.floor(globalIndex / gridSize);
+                    const colIdx = globalIndex % gridSize;
+                    node.x = colIdx * 150 + 200;
+                    node.y = rowIdx * 150 + 200;
+                }
+                
+                // 确保节点有默认属性
+                if (!node.color) node.color = '#3498db';
+                if (!node.radius) node.radius = 30;
+                if (!node.id) node.id = `node_${Date.now()}_${index}`;
+                
+                state.nodes.push(node);
+            });
+            
+            // 添加边
+            edges.forEach((edge, index) => {
+                // 确保边有默认属性
+                if (!edge.color) edge.color = '#95a5a6';
+                if (!edge.width) edge.width = 2;
+                if (!edge.id) edge.id = `edge_${Date.now()}_${index}`;
+                
+                state.edges.push(edge);
+            });
+            
+            // 重新绘制
+            draw();
+            
+            // 保存历史记录
+            const actionDescription = importState.importMode === 'replace' 
+                ? `导入数据: ${nodes.length} 个节点, ${edges.length} 条边`
+                : `追加数据: ${nodes.length} 个节点, ${edges.length} 条边`;
+            saveHistory(actionDescription);
+            
+            // 关闭模态框
+            hideAllModals();
+            
+            // 显示成功提示
+            const modeText = importState.importMode === 'replace' ? '已导入' : '已追加';
+            showSuccessToast(`${modeText}: ${nodes.length} 个节点, ${edges.length} 条边`);
+        }
+        
+        // ==================== 导入数据事件绑定 ====================
+        
+        // 导入按钮点击事件
+        document.getElementById('importDataBtn').addEventListener('click', showImportDataModal);
+        
+        // 文件拖拽区域点击事件
+        document.getElementById('fileDropZone').addEventListener('click', () => {
+            document.getElementById('importFileInput').click();
+        });
+        
+        // 文件选择事件
+        document.getElementById('importFileInput').addEventListener('change', (e) => {
+            const file = e.target.files[0];
+            if (file) {
+                handleFileSelect(file);
+            }
+            // 重置 input，允许重复选择同一个文件
+            e.target.value = '';
+        });
+        
+        // 文件拖拽事件
+        const dropZone = document.getElementById('fileDropZone');
+        
+        dropZone.addEventListener('dragover', (e) => {
+            e.preventDefault();
+            dropZone.classList.add('dragover');
+        });
+        
+        dropZone.addEventListener('dragleave', () => {
+            dropZone.classList.remove('dragover');
+        });
+        
+        dropZone.addEventListener('drop', (e) => {
+            e.preventDefault();
+            dropZone.classList.remove('dragover');
+            
+            const files = e.dataTransfer.files;
+            if (files.length > 0) {
+                handleFileSelect(files[0]);
+            }
+        });
+        
+        // 数据类型选择事件
+        document.querySelectorAll('.data-type-option').forEach(option => {
+            option.addEventListener('click', () => {
+                setDataType(option.dataset.type);
+            });
+        });
+        
+        // 下一步按钮
+        document.getElementById('importNextBtn').addEventListener('click', () => {
+            // 验证当前步骤
+            if (importState.currentStep === 1) {
+                if (!importState.parsedData) {
+                    alert('请先选择并解析文件');
+                    return;
+                }
+            }
+            
+            goToStep(importState.currentStep + 1);
+        });
+        
+        // 上一步按钮
+        document.getElementById('importPrevBtn').addEventListener('click', () => {
+            goToStep(importState.currentStep - 1);
+        });
+        
+        // 取消按钮
+        document.getElementById('importCancelBtn').addEventListener('click', hideAllModals);
+        
+        // 确认导入按钮
+        document.getElementById('importConfirmBtn').addEventListener('click', executeImport);
         
         // 初始化
         function init() {

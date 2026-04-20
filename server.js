@@ -3,6 +3,8 @@ const multer = require('multer');
 const cors = require('cors');
 const path = require('path');
 const fs = require('fs-extra');
+const XLSX = require('xlsx');
+const Papa = require('papaparse');
 
 const app = express();
 const PORT = process.env.PORT || 3001;
@@ -62,6 +64,35 @@ const upload = multer({
       return cb(null, true);
     } else {
       cb(new Error('只允许上传图片文件！'));
+    }
+  }
+});
+
+// 数据文件上传配置（用于导入CSV、Excel、JSON）
+const dataStorage = multer.diskStorage({
+  destination: (req, file, cb) => {
+    cb(null, UPLOADS_DIR);
+  },
+  filename: (req, file, cb) => {
+    const ext = path.extname(file.originalname);
+    const filename = `data_${Date.now()}${ext}`;
+    cb(null, filename);
+  }
+});
+
+const dataUpload = multer({ 
+  storage: dataStorage,
+  limits: {
+    fileSize: 50 * 1024 * 1024 // 50MB限制
+  },
+  fileFilter: (req, file, cb) => {
+    const allowedTypes = /csv|xlsx|xls|json/;
+    const extname = allowedTypes.test(path.extname(file.originalname).toLowerCase());
+    
+    if (extname) {
+      return cb(null, true);
+    } else {
+      cb(new Error('只允许上传CSV、Excel或JSON文件！'));
     }
   }
 });
@@ -386,6 +417,520 @@ app.get('/api/data', (req, res) => {
   }
 });
 
+// 解析上传的数据文件（用于预览）
+app.post('/api/data/parse', dataUpload.single('file'), (req, res) => {
+  try {
+    console.log('收到数据文件解析请求');
+    
+    if (!req.file) {
+      return res.status(400).json({
+        success: false,
+        message: '没有选择文件'
+      });
+    }
+    
+    const filePath = req.file.path;
+    const ext = path.extname(req.file.originalname).toLowerCase();
+    
+    console.log('文件信息:', {
+      filename: req.file.filename,
+      originalname: req.file.originalname,
+      size: req.file.size,
+      ext: ext
+    });
+    
+    let parsedData = null;
+    let fileType = '';
+    
+    // 根据文件扩展名解析
+    if (ext === '.json') {
+      fileType = 'json';
+      parsedData = parseJSONFile(filePath);
+    } else if (ext === '.csv') {
+      fileType = 'csv';
+      parsedData = parseCSVFile(filePath);
+    } else if (ext === '.xlsx' || ext === '.xls') {
+      fileType = 'excel';
+      parsedData = parseExcelFile(filePath);
+    } else {
+      // 尝试清理临时文件
+      try { fs.unlinkSync(filePath); } catch (e) {}
+      return res.status(400).json({
+        success: false,
+        message: '不支持的文件格式，仅支持 CSV、Excel、JSON'
+      });
+    }
+    
+    // 清理临时文件
+    try { fs.unlinkSync(filePath); } catch (e) {}
+    
+    if (!parsedData.success) {
+      return res.status(400).json({
+        success: false,
+        message: parsedData.message || '文件解析失败'
+      });
+    }
+    
+    res.json({
+      success: true,
+      data: {
+        fileType: fileType,
+        fileName: req.file.originalname,
+        ...parsedData.data
+      }
+    });
+    
+  } catch (error) {
+    console.error('解析文件失败:', error);
+    res.status(500).json({
+      success: false,
+      message: '解析文件失败',
+      error: error.message
+    });
+  }
+});
+
+// 解析 JSON 文件
+function parseJSONFile(filePath) {
+  try {
+    const content = fs.readFileSync(filePath, 'utf8');
+    const data = JSON.parse(content);
+    
+    // 检查是否是直接的节点边数组格式
+    if (data.nodes && Array.isArray(data.nodes) && data.edges && Array.isArray(data.edges)) {
+      // 标准格式：{ nodes: [], edges: [] }
+      return {
+        success: true,
+        data: {
+          format: 'standard',
+          nodes: data.nodes.slice(0, 100), // 预览前100条
+          edges: data.edges.slice(0, 100),
+          totalNodes: data.nodes.length,
+          totalEdges: data.edges.length
+        }
+      };
+    } else if (Array.isArray(data)) {
+      // 纯数组格式，需要判断是节点数组还是混合格式
+      // 尝试识别节点和边
+      const hasNodes = data.some(item => item.id && (item.label !== undefined || item.name !== undefined));
+      const hasEdges = data.some(item => item.from && item.to);
+      
+      if (hasNodes && hasEdges) {
+        // 混合格式，分离节点和边
+        const nodes = data.filter(item => item.id && (item.label !== undefined || item.name !== undefined));
+        const edges = data.filter(item => item.from && item.to);
+        return {
+          success: true,
+          data: {
+            format: 'mixed',
+            nodes: nodes.slice(0, 100),
+            edges: edges.slice(0, 100),
+            totalNodes: nodes.length,
+            totalEdges: edges.length
+          }
+        };
+      } else if (hasNodes) {
+        // 纯节点数组
+        return {
+          success: true,
+          data: {
+            format: 'nodes_only',
+            nodes: data.slice(0, 100),
+            edges: [],
+            totalNodes: data.length,
+            totalEdges: 0
+          }
+        };
+      } else if (hasEdges) {
+        // 纯边数组
+        return {
+          success: true,
+          data: {
+            format: 'edges_only',
+            nodes: [],
+            edges: data.slice(0, 100),
+            totalNodes: 0,
+            totalEdges: data.length
+          }
+        };
+      }
+    }
+    
+    // 无法识别的格式
+    return {
+      success: false,
+      message: 'JSON 格式无法识别，请确保包含 nodes 和 edges 数组'
+    };
+    
+  } catch (error) {
+    console.error('解析 JSON 失败:', error);
+    return {
+      success: false,
+      message: `JSON 解析失败: ${error.message}`
+    };
+  }
+}
+
+// 解析 CSV 文件
+function parseCSVFile(filePath) {
+  try {
+    const content = fs.readFileSync(filePath, 'utf8');
+    const result = Papa.parse(content, {
+      header: true,
+      skipEmptyLines: true
+    });
+    
+    if (result.errors.length > 0) {
+      return {
+        success: false,
+        message: `CSV 解析错误: ${result.errors[0].message}`
+      };
+    }
+    
+    const rows = result.data;
+    const headers = result.meta.fields || [];
+    
+    // 分析列名，尝试自动识别
+    const columnAnalysis = analyzeColumns(headers, rows);
+    
+    return {
+      success: true,
+      data: {
+        format: 'tabular',
+        headers: headers,
+        rows: rows.slice(0, 100), // 预览前100行
+        totalRows: rows.length,
+        columnAnalysis: columnAnalysis
+      }
+    };
+    
+  } catch (error) {
+    console.error('解析 CSV 失败:', error);
+    return {
+      success: false,
+      message: `CSV 解析失败: ${error.message}`
+    };
+  }
+}
+
+// 解析 Excel 文件
+function parseExcelFile(filePath) {
+  try {
+    const workbook = XLSX.readFile(filePath);
+    const sheets = {};
+    
+    // 读取所有工作表
+    workbook.SheetNames.forEach(sheetName => {
+      const worksheet = workbook.Sheets[sheetName];
+      const jsonData = XLSX.utils.sheet_to_json(worksheet, { header: 1 });
+      
+      if (jsonData.length > 0) {
+        // 转换为带表头的格式
+        const headers = jsonData[0] || [];
+        const rows = jsonData.slice(1).map(row => {
+          const obj = {};
+          headers.forEach((header, index) => {
+            obj[header] = row[index];
+          });
+          return obj;
+        });
+        
+        // 过滤掉空行
+        const validRows = rows.filter(row => {
+          return Object.values(row).some(val => val !== null && val !== undefined && val !== '');
+        });
+        
+        const columnAnalysis = analyzeColumns(headers, validRows);
+        
+        sheets[sheetName] = {
+          headers: headers,
+          rows: validRows.slice(0, 100),
+          totalRows: validRows.length,
+          columnAnalysis: columnAnalysis
+        };
+      }
+    });
+    
+    return {
+      success: true,
+      data: {
+        format: 'excel',
+        sheets: sheets,
+        sheetNames: workbook.SheetNames
+      }
+    };
+    
+  } catch (error) {
+    console.error('解析 Excel 失败:', error);
+    return {
+      success: false,
+      message: `Excel 解析失败: ${error.message}`
+    };
+  }
+}
+
+// 分析列，尝试识别可能的节点/边属性
+function analyzeColumns(headers, rows) {
+  const analysis = {
+    possibleNodeIdColumns: [],
+    possibleNodeLabelColumns: [],
+    possibleFromColumns: [],
+    possibleToColumns: [],
+    possibleEdgeLabelColumns: [],
+    possibleColorColumns: [],
+    possibleRadiusColumns: [],
+    sampleValues: {}
+  };
+  
+  // 常见的列名映射
+  const nodeIdKeywords = ['id', 'nodeid', 'node_id', '节点id', '节点编号', '编号'];
+  const nodeLabelKeywords = ['name', 'label', 'title', '名称', '节点名称', '标题'];
+  const fromKeywords = ['from', 'source', '起点', '来源', '起始节点', 'fromnode', 'from_node'];
+  const toKeywords = ['to', 'target', '终点', '目标', '结束节点', 'tonode', 'to_node'];
+  const edgeLabelKeywords = ['relation', 'relationship', 'edgelabel', 'edge_label', '关系', '关系类型', '边标签'];
+  const colorKeywords = ['color', 'colour', '颜色', '节点颜色'];
+  const radiusKeywords = ['radius', 'size', '半径', '大小', '节点大小'];
+  
+  const sampleRow = rows[0] || {};
+  
+  headers.forEach(header => {
+    const headerLower = String(header).toLowerCase().trim();
+    
+    // 收集样本值
+    const values = rows.slice(0, 5).map(row => row[header]).filter(v => v !== undefined);
+    analysis.sampleValues[header] = values;
+    
+    // 检查节点ID列
+    if (nodeIdKeywords.some(kw => headerLower.includes(kw))) {
+      analysis.possibleNodeIdColumns.push(header);
+    }
+    
+    // 检查节点标签列
+    if (nodeLabelKeywords.some(kw => headerLower.includes(kw))) {
+      analysis.possibleNodeLabelColumns.push(header);
+    }
+    
+    // 检查 from 列
+    if (fromKeywords.some(kw => headerLower.includes(kw))) {
+      analysis.possibleFromColumns.push(header);
+    }
+    
+    // 检查 to 列
+    if (toKeywords.some(kw => headerLower.includes(kw))) {
+      analysis.possibleToColumns.push(header);
+    }
+    
+    // 检查边标签列
+    if (edgeLabelKeywords.some(kw => headerLower.includes(kw))) {
+      analysis.possibleEdgeLabelColumns.push(header);
+    }
+    
+    // 检查颜色列
+    if (colorKeywords.some(kw => headerLower.includes(kw))) {
+      analysis.possibleColorColumns.push(header);
+    }
+    
+    // 检查大小列
+    if (radiusKeywords.some(kw => headerLower.includes(kw))) {
+      analysis.possibleRadiusColumns.push(header);
+    }
+  });
+  
+  // 如果没有明确识别到，使用第一列作为可能的ID，第二列作为可能的标签
+  if (analysis.possibleNodeIdColumns.length === 0 && headers.length > 0) {
+    analysis.possibleNodeIdColumns.push(headers[0]);
+  }
+  if (analysis.possibleNodeLabelColumns.length === 0 && headers.length > 1) {
+    analysis.possibleNodeLabelColumns.push(headers[1]);
+  }
+  
+  return analysis;
+}
+
+// 根据列映射转换表格数据为节点和边
+app.post('/api/data/convert', (req, res) => {
+  try {
+    const { rows, mapping, dataType } = req.body;
+    
+    if (!rows || !Array.isArray(rows)) {
+      return res.status(400).json({
+        success: false,
+        message: '缺少数据行'
+      });
+    }
+    
+    if (!mapping) {
+      return res.status(400).json({
+        success: false,
+        message: '缺少列映射配置'
+      });
+    }
+    
+    let nodes = [];
+    let edges = [];
+    const nodeIdMap = new Map(); // 用于跟踪已创建的节点
+    
+    // 用于生成唯一ID的辅助函数
+    function generateNodeId() {
+      return `node_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`;
+    }
+    
+    function generateEdgeId() {
+      return `edge_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`;
+    }
+    
+    // 获取或创建节点
+    function getOrCreateNode(idValue, labelValue, row) {
+      if (!idValue && !labelValue) return null;
+      
+      const idKey = String(idValue || labelValue).trim();
+      
+      if (nodeIdMap.has(idKey)) {
+        return nodeIdMap.get(idKey);
+      }
+      
+      const node = {
+        id: generateNodeId(),
+        originalId: idValue,
+        label: String(labelValue || idValue || '未命名节点'),
+        x: 0,
+        y: 0,
+        color: '#3498db',
+        radius: 30
+      };
+      
+      // 尝试从行数据中获取颜色
+      if (mapping.nodeColor && row[mapping.nodeColor]) {
+        const color = String(row[mapping.nodeColor]).trim();
+        if (color.startsWith('#') || color.match(/^rgb/i)) {
+          node.color = color;
+        }
+      }
+      
+      // 尝试从行数据中获取大小
+      if (mapping.nodeRadius && row[mapping.nodeRadius]) {
+        const radius = parseInt(row[mapping.nodeRadius]);
+        if (!isNaN(radius) && radius >= 10 && radius <= 100) {
+          node.radius = radius;
+        }
+      }
+      
+      nodes.push(node);
+      nodeIdMap.set(idKey, node);
+      
+      return node;
+    }
+    
+    if (dataType === 'nodes') {
+      // 纯节点数据
+      rows.forEach((row, index) => {
+        const idValue = mapping.nodeId ? row[mapping.nodeId] : null;
+        const labelValue = mapping.nodeLabel ? row[mapping.nodeLabel] : null;
+        
+        const node = getOrCreateNode(idValue, labelValue, row);
+        if (node) {
+          // 为新节点分配位置（简单的网格布局）
+          const gridSize = Math.ceil(Math.sqrt(rows.length));
+          const rowIdx = Math.floor(index / gridSize);
+          const colIdx = index % gridSize;
+          node.x = colIdx * 150 + 200;
+          node.y = rowIdx * 150 + 200;
+        }
+      });
+    } else if (dataType === 'edges') {
+      // 纯边数据
+      rows.forEach((row, index) => {
+        const fromValue = mapping.edgeFrom ? row[mapping.edgeFrom] : null;
+        const toValue = mapping.edgeTo ? row[mapping.edgeTo] : null;
+        
+        if (!fromValue || !toValue) return;
+        
+        // 创建或获取起点和终点节点
+        const fromNode = getOrCreateNode(fromValue, fromValue, row);
+        const toNode = getOrCreateNode(toValue, toValue, row);
+        
+        if (fromNode && toNode && fromNode.id !== toNode.id) {
+          const edge = {
+            id: generateEdgeId(),
+            from: fromNode.id,
+            to: toNode.id,
+            label: mapping.edgeLabel ? String(row[mapping.edgeLabel] || '') : '',
+            color: '#95a5a6',
+            width: 2
+          };
+          
+          edges.push(edge);
+        }
+      });
+      
+      // 为节点分配位置
+      const nodeList = Array.from(nodeIdMap.values());
+      const gridSize = Math.ceil(Math.sqrt(nodeList.length));
+      nodeList.forEach((node, index) => {
+        const rowIdx = Math.floor(index / gridSize);
+        const colIdx = index % gridSize;
+        node.x = colIdx * 150 + 200;
+        node.y = rowIdx * 150 + 200;
+      });
+    } else if (dataType === 'mixed') {
+      // 混合数据（每行可能包含节点和边信息）
+      rows.forEach((row, index) => {
+        // 首先创建节点
+        const idValue = mapping.nodeId ? row[mapping.nodeId] : null;
+        const labelValue = mapping.nodeLabel ? row[mapping.nodeLabel] : null;
+        const node = getOrCreateNode(idValue, labelValue, row);
+        
+        if (node) {
+          const gridSize = Math.ceil(Math.sqrt(rows.length));
+          const rowIdx = Math.floor(index / gridSize);
+          const colIdx = index % gridSize;
+          node.x = colIdx * 150 + 200;
+          node.y = rowIdx * 150 + 200;
+        }
+        
+        // 然后检查是否有边信息
+        const fromValue = mapping.edgeFrom ? row[mapping.edgeFrom] : null;
+        const toValue = mapping.edgeTo ? row[mapping.edgeTo] : null;
+        
+        if (fromValue && toValue) {
+          const fromNode = getOrCreateNode(fromValue, fromValue, row);
+          const toNode = getOrCreateNode(toValue, toValue, row);
+          
+          if (fromNode && toNode && fromNode.id !== toNode.id) {
+            const edge = {
+              id: generateEdgeId(),
+              from: fromNode.id,
+              to: toNode.id,
+              label: mapping.edgeLabel ? String(row[mapping.edgeLabel] || '') : '',
+              color: '#95a5a6',
+              width: 2
+            };
+            edges.push(edge);
+          }
+        }
+      });
+    }
+    
+    res.json({
+      success: true,
+      data: {
+        nodes: nodes,
+        edges: edges,
+        totalNodes: nodes.length,
+        totalEdges: edges.length
+      }
+    });
+    
+  } catch (error) {
+    console.error('转换数据失败:', error);
+    res.status(500).json({
+      success: false,
+      message: '转换数据失败',
+      error: error.message
+    });
+  }
+});
+
 // 错误处理中间件
 app.use((error, req, res, next) => {
   console.error('服务器错误:', error);
@@ -444,5 +989,7 @@ app.listen(PORT, () => {
   console.log('  - POST /api/data/save        - 数据保存');
   console.log('  - GET  /api/data/:filename   - 数据加载');
   console.log('  - GET  /api/data             - 数据列表');
+  console.log('  - POST /api/data/parse       - 解析数据文件（导入预览）');
+  console.log('  - POST /api/data/convert     - 转换表格数据为节点边');
   console.log('========================================');
 });
