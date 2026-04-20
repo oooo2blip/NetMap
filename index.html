@@ -822,6 +822,604 @@
             white-space: pre-wrap;
             word-break: break-all;
         }
+        
+        // ==================== 重构后的导入UI样式 ====================
+        
+        // 步骤2映射配置区域 - 三栏布局
+        .mapping-container {
+            display: flex;
+            gap: 15px;
+            margin-top: 15px;
+            min-height: 0;
+        }
+        
+        .mapping-panel {
+            flex: 1;
+            min-width: 0;
+            background-color: #fafafa;
+            border: 2px solid #e0e0e0;
+            border-radius: 8px;
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+            transition: all 0.3s ease;
+        }
+        
+        .mapping-panel:hover {
+            border-color: #bdbdbd;
+        }
+        
+        .mapping-panel.node-panel {
+            border-color: #3498db;
+            background: linear-gradient(to bottom, rgba(52, 152, 219, 0.05), #fafafa);
+        }
+        
+        .mapping-panel.edge-panel {
+            border-color: #e74c3c;
+            background: linear-gradient(to bottom, rgba(231, 76, 60, 0.05), #fafafa);
+        }
+        
+        .mapping-panel-header {
+            padding: 12px 15px;
+            border-bottom: 1px solid #e0e0e0;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            font-weight: 600;
+            font-size: 0.95rem;
+        }
+        
+        .mapping-panel.node-panel .mapping-panel-header {
+            background-color: rgba(52, 152, 219, 0.1);
+            color: #2980b9;
+        }
+        
+        .mapping-panel.edge-panel .mapping-panel-header {
+            background-color: rgba(231, 76, 60, 0.1);
+            color: #c0392b;
+        }
+        
+        .panel-icon {
+            font-size: 1.2rem;
+        }
+        
+        .mapping-panel-content {
+            flex: 1;
+            overflow: auto;
+            min-height: 0;
+        }
+        
+        // 映射表格样式
+        .mapping-table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 0.85rem;
+        }
+        
+        .mapping-table th,
+        .mapping-table td {
+            padding: 8px 10px;
+            text-align: left;
+            border-bottom: 1px solid #eee;
+            max-width: 150px;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+        
+        .mapping-table th {
+            position: sticky;
+            top: 0;
+            background-color: #f5f5f5;
+            font-weight: 600;
+            color: #555;
+            z-index: 10;
+        }
+        
+        .mapping-table .mapping-header-row th {
+            background-color: #e8e8e8;
+            padding: 6px 10px;
+            font-size: 0.8rem;
+        }
+        
+        .mapping-table .column-header-row th {
+            background-color: #fafafa;
+            font-weight: 500;
+            color: #333;
+        }
+        
+        .mapping-table .mapping-header-row th:first-child {
+            background-color: transparent;
+        }
+        
+        // 映射类型标签样式
+        .mapping-type-label {
+            display: inline-block;
+            padding: 2px 8px;
+            border-radius: 4px;
+            font-size: 0.75rem;
+            font-weight: 600;
+            margin-right: 5px;
+        }
+        
+        .mapping-type-label.node-id {
+            background-color: rgba(52, 152, 219, 0.2);
+            color: #2980b9;
+        }
+        
+        .mapping-type-label.node-label {
+            background-color: rgba(46, 204, 113, 0.2);
+            color: #27ae60;
+        }
+        
+        .mapping-type-label.edge-from {
+            background-color: rgba(231, 76, 60, 0.2);
+            color: #c0392b;
+        }
+        
+        .mapping-type-label.edge-to {
+            background-color: rgba(243, 156, 18, 0.2);
+            color: #d35400;
+        }
+        
+        .mapping-type-label.edge-label {
+            background-color: rgba(155, 89, 182, 0.2);
+            color: #8e44ad;
+        }
+        
+        .mapping-type-label.color {
+            background-color: rgba(230, 126, 34, 0.2);
+            color: #d35400;
+        }
+        
+        .mapping-type-label.radius {
+            background-color: rgba(52, 73, 94, 0.2);
+            color: #2c3e50;
+        }
+        
+        // 下拉选择框样式
+        .mapping-select-small {
+            padding: 4px 8px;
+            border: 1px solid #ccc;
+            border-radius: 4px;
+            font-size: 0.8rem;
+            background-color: white;
+            cursor: pointer;
+            min-width: 100px;
+            transition: border-color 0.2s;
+        }
+        
+        .mapping-select-small:focus {
+            outline: none;
+            border-color: #3498db;
+            box-shadow: 0 0 0 2px rgba(52, 152, 219, 0.2);
+        }
+        
+        .mapping-select-small.node-type {
+            border-color: #3498db;
+        }
+        
+        .mapping-select-small.edge-type {
+            border-color: #e74c3c;
+        }
+        
+        // 映射状态指示
+        .mapping-status {
+            display: flex;
+            align-items: center;
+            gap: 5px;
+            font-size: 0.8rem;
+            color: #666;
+        }
+        
+        .mapping-status-icon {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+        }
+        
+        .mapping-status-icon.complete {
+            background-color: #2ecc71;
+        }
+        
+        .mapping-status-icon.incomplete {
+            background-color: #f39c12;
+        }
+        
+        .mapping-status-icon.empty {
+            background-color: #e74c3c;
+        }
+        
+        // 实时预览面板
+        .live-preview-panel {
+            margin-top: 15px;
+            padding: 15px;
+            background-color: #f8f9fa;
+            border-radius: 8px;
+            border: 1px solid #e0e0e0;
+        }
+        
+        .preview-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 15px;
+            padding-bottom: 10px;
+            border-bottom: 1px solid #e0e0e0;
+        }
+        
+        .preview-title {
+            font-weight: 600;
+            color: #333;
+            font-size: 1rem;
+        }
+        
+        .preview-stats {
+            display: flex;
+            gap: 20px;
+            font-size: 0.9rem;
+        }
+        
+        .stat-item {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        
+        .stat-label {
+            color: #666;
+        }
+        
+        .stat-value {
+            font-weight: 600;
+            padding: 2px 8px;
+            border-radius: 4px;
+            font-size: 1rem;
+        }
+        
+        .stat-value.nodes {
+            background-color: rgba(52, 152, 219, 0.15);
+            color: #2980b9;
+        }
+        
+        .stat-value.edges {
+            background-color: rgba(231, 76, 60, 0.15);
+            color: #c0392b;
+        }
+        
+        // 连接关系示意图
+        .connection-diagram {
+            display: flex;
+            align-items: stretch;
+            gap: 20px;
+            padding: 15px;
+            background-color: white;
+            border-radius: 6px;
+            min-height: 120px;
+        }
+        
+        .diagram-section {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 10px;
+        }
+        
+        .diagram-section-title {
+            font-weight: 600;
+            font-size: 0.9rem;
+            color: #555;
+        }
+        
+        .node-bubbles {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            gap: 8px;
+            padding: 10px;
+        }
+        
+        .node-bubble {
+            width: 30px;
+            height: 30px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 0.7rem;
+            font-weight: 600;
+            color: white;
+            box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+        }
+        
+        .node-bubble.sample {
+            background: linear-gradient(135deg, #3498db, #2980b9);
+        }
+        
+        .node-bubble.from {
+            background: linear-gradient(135deg, #e74c3c, #c0392b);
+        }
+        
+        .node-bubble.to {
+            background: linear-gradient(135deg, #f39c12, #d35400);
+        }
+        
+        .diagram-connector {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 0 10px;
+        }
+        
+        .connector-arrow {
+            font-size: 2rem;
+            color: #95a5a6;
+        }
+        
+        .edge-lines {
+            display: flex;
+            flex-direction: column;
+            gap: 5px;
+            padding: 10px;
+        }
+        
+        .edge-line {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 0.8rem;
+            color: #666;
+        }
+        
+        .edge-dot {
+            width: 6px;
+            height: 6px;
+            border-radius: 50%;
+            background-color: #95a5a6;
+        }
+        
+        .edge-label-text {
+            color: #333;
+            font-weight: 500;
+        }
+        
+        // 空状态提示
+        .empty-preview {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 30px;
+            color: #999;
+            font-size: 0.9rem;
+        }
+        
+        .empty-preview-icon {
+            font-size: 2rem;
+            margin-bottom: 10px;
+            opacity: 0.5;
+        }
+        
+        // ==================== 步骤3确认页面样式 ====================
+        
+        .confirmation-preview {
+            margin-top: 15px;
+            background-color: #fafafa;
+            border-radius: 8px;
+            border: 1px solid #e0e0e0;
+            overflow: hidden;
+        }
+        
+        .confirmation-preview-header {
+            padding: 12px 15px;
+            background-color: #f5f5f5;
+            border-bottom: 1px solid #e0e0e0;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        
+        .confirmation-preview-title {
+            font-weight: 600;
+            color: #333;
+        }
+        
+        .preview-canvas-container {
+            position: relative;
+            width: 100%;
+            height: 300px;
+            background-color: #fdfdfd;
+            overflow: hidden;
+        }
+        
+        .preview-canvas {
+            width: 100%;
+            height: 100%;
+        }
+        
+        .preview-legend {
+            display: flex;
+            gap: 20px;
+            padding: 10px 15px;
+            background-color: #fafafa;
+            border-top: 1px solid #e0e0e0;
+            font-size: 0.85rem;
+        }
+        
+        .legend-item {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            color: #666;
+        }
+        
+        .legend-color {
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+        }
+        
+        .legend-color.node {
+            background-color: #3498db;
+        }
+        
+        .legend-color.edge {
+            background-color: #95a5a6;
+            height: 2px;
+            width: 20px;
+            border-radius: 0;
+        }
+        
+        // 数据类型选择器增强
+        .data-type-selector-enhanced {
+            display: flex;
+            gap: 15px;
+            margin-bottom: 15px;
+        }
+        
+        .data-type-card {
+            flex: 1;
+            padding: 15px;
+            border: 2px solid #e0e0e0;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            background-color: white;
+        }
+        
+        .data-type-card:hover {
+            border-color: #bdbdbd;
+            background-color: #fafafa;
+        }
+        
+        .data-type-card.active {
+            border-color: #3498db;
+            background-color: rgba(52, 152, 219, 0.03);
+            box-shadow: 0 2px 8px rgba(52, 152, 219, 0.15);
+        }
+        
+        .data-type-card-header {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin-bottom: 8px;
+        }
+        
+        .data-type-icon {
+            font-size: 1.3rem;
+        }
+        
+        .data-type-title {
+            font-weight: 600;
+            color: #333;
+            font-size: 0.95rem;
+        }
+        
+        .data-type-desc {
+            font-size: 0.8rem;
+            color: #666;
+            margin-left: 32px;
+        }
+        
+        // 列映射状态指示
+        .column-mapping-status {
+            display: flex;
+            gap: 15px;
+            padding: 10px 15px;
+            background-color: #f8f9fa;
+            border-radius: 6px;
+            margin-bottom: 10px;
+        }
+        
+        .mapping-status-item {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            font-size: 0.85rem;
+        }
+        
+        .mapping-status-dot {
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+        }
+        
+        .mapping-status-dot.mapped {
+            background-color: #2ecc71;
+        }
+        
+        .mapping-status-dot.unmapped {
+            background-color: #e74c3c;
+        }
+        
+        .mapping-status-dot.optional {
+            background-color: #f39c12;
+        }
+        
+        .mapping-status-text {
+            color: #555;
+        }
+        
+        .mapping-status-count {
+            font-weight: 600;
+            color: #333;
+        }
+        
+        // 连接线动画效果
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.5; }
+        }
+        
+        .connector-arrow.active {
+            animation: pulse 1.5s ease-in-out infinite;
+            color: #3498db;
+        }
+        
+        // 高亮效果
+        .highlight-column {
+            background-color: rgba(52, 152, 219, 0.1) !important;
+        }
+        
+        .highlight-column.edge-from {
+            background-color: rgba(231, 76, 60, 0.1) !important;
+        }
+        
+        .highlight-column.edge-to {
+            background-color: rgba(243, 156, 18, 0.1) !important;
+        }
+        
+        // 表格行悬停
+        .mapping-table tr:hover td {
+            background-color: rgba(0, 0, 0, 0.02);
+        }
+        
+        // 映射选择器的占位符样式
+        .mapping-select-small option[value=""] {
+            color: #999;
+        }
+        
+        // 已映射列的视觉标识
+        .mapped-indicator {
+            display: inline-block;
+            width: 6px;
+            height: 6px;
+            border-radius: 50%;
+            margin-right: 6px;
+        }
+        
+        .mapped-indicator.node {
+            background-color: #3498db;
+        }
+        
+        .mapped-indicator.edge {
+            background-color: #e74c3c;
+        }
+        
+        .mapped-indicator.both {
+            background: linear-gradient(135deg, #3498db, #e74c3c);
+        }
     </style>
 </head>
 <body>
@@ -1150,82 +1748,161 @@
                 
                 <!-- 步骤2: 配置映射 -->
                 <div class="import-step" id="importStep2">
-                    <!-- 数据类型选择 - 固定在顶部 -->
-                    <div class="data-type-selector" id="dataTypeSelector">
-                        <div class="data-type-option active" data-type="nodes">
-                            <div class="type-title">节点数据</div>
-                            <div class="type-desc">每行代表一个节点</div>
+                    <!-- 数据类型选择器（增强版） -->
+                    <div class="data-type-selector-enhanced" id="dataTypeSelectorEnhanced">
+                        <div class="data-type-card active" data-type="nodes">
+                            <div class="data-type-card-header">
+                                <span class="data-type-icon">🔵</span>
+                                <span class="data-type-title">节点数据</span>
+                            </div>
+                            <div class="data-type-desc">每行代表一个节点，包含节点的名称、ID、颜色等属性</div>
                         </div>
-                        <div class="data-type-option" data-type="edges">
-                            <div class="type-title">边数据</div>
-                            <div class="type-desc">每行代表一条边（包含起点和终点）</div>
+                        <div class="data-type-card" data-type="edges">
+                            <div class="data-type-card-header">
+                                <span class="data-type-icon">🔗</span>
+                                <span class="data-type-title">边数据</span>
+                            </div>
+                            <div class="data-type-desc">每行代表一条边，包含起点、终点和关系类型</div>
                         </div>
-                        <div class="data-type-option" data-type="mixed">
-                            <div class="type-title">混合数据</div>
-                            <div class="type-desc">每行包含节点和边信息</div>
+                        <div class="data-type-card" data-type="mixed">
+                            <div class="data-type-card-header">
+                                <span class="data-type-icon">🔀</span>
+                                <span class="data-type-title">混合数据</span>
+                            </div>
+                            <div class="data-type-desc">每行同时包含节点和边信息，适合复杂的关系数据</div>
                         </div>
                     </div>
                     
-                    <!-- 映射配置区域 - 独立滚动容器 -->
-                    <div class="mapping-scroll-container">
-                        <div class="mapping-scroll-content">
-                            <!-- 节点映射配置 -->
-                            <div class="mapping-section" id="nodeMappingSection">
-                                <h4>节点属性映射</h4>
-                                <div class="mapping-group">
-                                    <div class="mapping-group-title">必要属性</div>
-                                    <div class="mapping-row">
-                                        <span class="mapping-label">节点名称:</span>
-                                        <select class="mapping-select" id="nodeLabelSelect"></select>
-                                    </div>
+                    <!-- 列映射状态指示 -->
+                    <div class="column-mapping-status" id="columnMappingStatus" style="display: none;">
+                        <div class="mapping-status-item">
+                            <span class="mapping-status-dot mapped" id="nodeMappingDot"></span>
+                            <span class="mapping-status-text">节点映射:</span>
+                            <span class="mapping-status-count" id="nodeMappingCount">0/0</span>
+                        </div>
+                        <div class="mapping-status-item">
+                            <span class="mapping-status-dot unmapped" id="edgeMappingDot"></span>
+                            <span class="mapping-status-text">边映射:</span>
+                            <span class="mapping-status-count" id="edgeMappingCount">0/0</span>
+                        </div>
+                    </div>
+                    
+                    <!-- 左右分栏映射面板 -->
+                    <div class="mapping-container" id="mappingContainer" style="display: none;">
+                        <!-- 左侧：节点映射面板 -->
+                        <div class="mapping-panel node-panel" id="nodeMappingPanel">
+                            <div class="mapping-panel-header">
+                                <span class="panel-icon">🔵</span>
+                                <span>节点映射配置</span>
+                                <div class="mapping-status" style="margin-left: auto;">
+                                    <span class="mapping-status-icon" id="nodeStatusIcon"></span>
+                                    <span id="nodeStatusText">配置中</span>
                                 </div>
-                                <div class="mapping-group">
-                                    <div class="mapping-group-title">可选属性</div>
-                                    <div class="mapping-row">
-                                        <span class="mapping-label">节点ID:</span>
-                                        <select class="mapping-select" id="nodeIdSelect">
-                                            <option value="">自动生成</option>
-                                        </select>
-                                    </div>
-                                    <div class="mapping-row">
-                                        <span class="mapping-label">节点颜色:</span>
-                                        <select class="mapping-select" id="nodeColorSelect">
-                                            <option value="">默认颜色</option>
-                                        </select>
-                                    </div>
-                                    <div class="mapping-row">
-                                        <span class="mapping-label">节点大小:</span>
-                                        <select class="mapping-select" id="nodeRadiusSelect">
-                                            <option value="">默认大小</option>
-                                        </select>
-                                    </div>
+                            </div>
+                            <div class="mapping-panel-content">
+                                <table class="mapping-table" id="nodeMappingTable">
+                                    <thead>
+                                        <!-- 第一行：映射类型选择下拉框 -->
+                                        <tr class="mapping-header-row">
+                                            <th>#</th>
+                                        </tr>
+                                        <!-- 第二行：原始列名 -->
+                                        <tr class="column-header-row">
+                                            <th>行号</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="nodeMappingTableBody">
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                        
+                        <!-- 中间：连接线和预览 -->
+                        <div class="diagram-connector" id="mappingConnector" style="display: none;">
+                            <span class="connector-arrow active" id="connectorArrow">→</span>
+                        </div>
+                        
+                        <!-- 右侧：边映射面板 -->
+                        <div class="mapping-panel edge-panel" id="edgeMappingPanel" style="display: none;">
+                            <div class="mapping-panel-header">
+                                <span class="panel-icon">🔗</span>
+                                <span>边映射配置</span>
+                                <div class="mapping-status" style="margin-left: auto;">
+                                    <span class="mapping-status-icon" id="edgeStatusIcon"></span>
+                                    <span id="edgeStatusText">配置中</span>
+                                </div>
+                            </div>
+                            <div class="mapping-panel-content">
+                                <table class="mapping-table" id="edgeMappingTable">
+                                    <thead>
+                                        <!-- 第一行：映射类型选择下拉框 -->
+                                        <tr class="mapping-header-row">
+                                            <th>#</th>
+                                        </tr>
+                                        <!-- 第二行：原始列名 -->
+                                        <tr class="column-header-row">
+                                            <th>行号</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="edgeMappingTableBody">
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- 实时预览面板 -->
+                    <div class="live-preview-panel" id="livePreviewPanel" style="display: none;">
+                        <div class="preview-header">
+                            <span class="preview-title">实时预览</span>
+                            <div class="preview-stats">
+                                <div class="stat-item">
+                                    <span class="stat-label">节点数:</span>
+                                    <span class="stat-value nodes" id="previewNodeCount">0</span>
+                                </div>
+                                <div class="stat-item">
+                                    <span class="stat-label">边数:</span>
+                                    <span class="stat-value edges" id="previewEdgeCount">0</span>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <!-- 连接关系示意图 -->
+                        <div class="connection-diagram" id="connectionDiagram">
+                            <!-- 左侧：起点节点 -->
+                            <div class="diagram-section">
+                                <span class="diagram-section-title">起点节点</span>
+                                <div class="node-bubbles" id="fromNodeBubbles">
+                                    <!-- 动态生成的节点气泡 -->
                                 </div>
                             </div>
                             
-                            <!-- 边映射配置 -->
-                            <div class="mapping-section" id="edgeMappingSection" style="display: none;">
-                                <h4>边属性映射</h4>
-                                <div class="mapping-group">
-                                    <div class="mapping-group-title">必要属性</div>
-                                    <div class="mapping-row">
-                                        <span class="mapping-label">起点节点:</span>
-                                        <select class="mapping-select" id="edgeFromSelect"></select>
-                                    </div>
-                                    <div class="mapping-row">
-                                        <span class="mapping-label">终点节点:</span>
-                                        <select class="mapping-select" id="edgeToSelect"></select>
-                                    </div>
-                                </div>
-                                <div class="mapping-group">
-                                    <div class="mapping-group-title">可选属性</div>
-                                    <div class="mapping-row">
-                                        <span class="mapping-label">边标签:</span>
-                                        <select class="mapping-select" id="edgeLabelSelect">
-                                            <option value="">无标签</option>
-                                        </select>
-                                    </div>
+                            <!-- 中间：连接线 -->
+                            <div class="diagram-connector">
+                                <span class="connector-arrow" id="diagramArrow">→</span>
+                            </div>
+                            
+                            <!-- 右侧：边和终点 -->
+                            <div class="diagram-section">
+                                <span class="diagram-section-title">边关系</span>
+                                <div class="edge-lines" id="edgeLines">
+                                    <!-- 动态生成的边列表 -->
                                 </div>
                             </div>
+                            
+                            <!-- 右侧：终点节点 -->
+                            <div class="diagram-section" id="toNodeSection" style="display: none;">
+                                <span class="diagram-section-title">终点节点</span>
+                                <div class="node-bubbles" id="toNodeBubbles">
+                                    <!-- 动态生成的节点气泡 -->
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <!-- 空状态提示 -->
+                        <div class="empty-preview" id="emptyPreview">
+                            <span class="empty-preview-icon">📊</span>
+                            <span>配置映射后将显示预览效果</span>
                         </div>
                     </div>
                 </div>
@@ -1248,6 +1925,26 @@
                         <div class="import-summary-row">
                             <span class="summary-label">将导入边数:</span>
                             <span class="summary-value" id="summaryEdgeCount"></span>
+                        </div>
+                    </div>
+                    
+                    <!-- 完整图谱结构预览 -->
+                    <div class="confirmation-preview" id="confirmationPreview">
+                        <div class="confirmation-preview-header">
+                            <span class="confirmation-preview-title">图谱结构预览</span>
+                            <div class="preview-legend">
+                                <div class="legend-item">
+                                    <span class="legend-color node"></span>
+                                    <span>节点</span>
+                                </div>
+                                <div class="legend-item">
+                                    <span class="legend-color edge"></span>
+                                    <span>边</span>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="preview-canvas-container">
+                            <canvas class="preview-canvas" id="previewCanvas"></canvas>
                         </div>
                     </div>
                     
@@ -3462,6 +4159,9 @@
             importMode: 'append' // append, replace
         };
         
+        // 预览Canvas上下文
+        let previewCanvasCtx = null;
+        
         // 重置导入状态
         function resetImportState() {
             importState.currentStep = 1;
@@ -3511,18 +4211,628 @@
                 document.getElementById('tablePreviewSection').style.display = 'none';
                 document.getElementById('sheetSelector').style.display = 'none';
                 
-                // 重置数据类型选择
-                document.querySelectorAll('.data-type-option').forEach(opt => {
-                    opt.classList.remove('active');
-                    if (opt.dataset.type === 'nodes') {
-                        opt.classList.add('active');
-                    }
+                // 重置新的数据类型选择器
+                const dataTypeCards = document.querySelectorAll('.data-type-card');
+                if (dataTypeCards.length > 0) {
+                    dataTypeCards.forEach(card => {
+                        card.classList.remove('active');
+                        if (card.dataset.type === 'nodes') {
+                            card.classList.add('active');
+                        }
+                    });
+                } else {
+                    // 兼容旧的选择器
+                    document.querySelectorAll('.data-type-option').forEach(opt => {
+                        opt.classList.remove('active');
+                        if (opt.dataset.type === 'nodes') {
+                            opt.classList.add('active');
+                        }
+                    });
+                }
+                
+                // 重置映射状态指示
+                const columnMappingStatus = document.getElementById('columnMappingStatus');
+                if (columnMappingStatus) {
+                    columnMappingStatus.style.display = 'none';
+                }
+                
+                // 重置映射容器
+                const mappingContainer = document.getElementById('mappingContainer');
+                if (mappingContainer) {
+                    mappingContainer.style.display = 'none';
+                }
+                
+                // 重置实时预览面板
+                const livePreviewPanel = document.getElementById('livePreviewPanel');
+                if (livePreviewPanel) {
+                    livePreviewPanel.style.display = 'none';
+                }
+                
+                // 重置映射面板显示
+                const nodeMappingPanel = document.getElementById('nodeMappingPanel');
+                const edgeMappingPanel = document.getElementById('edgeMappingPanel');
+                const mappingConnector = document.getElementById('mappingConnector');
+                
+                if (nodeMappingPanel) {
+                    nodeMappingPanel.style.display = 'flex';
+                }
+                if (edgeMappingPanel) {
+                    edgeMappingPanel.style.display = 'none';
+                }
+                if (mappingConnector) {
+                    mappingConnector.style.display = 'none';
+                }
+                
+                // 重置旧的映射区域显示（兼容）
+                const nodeMappingSection = document.getElementById('nodeMappingSection');
+                const edgeMappingSection = document.getElementById('edgeMappingSection');
+                if (nodeMappingSection) {
+                    nodeMappingSection.style.display = 'block';
+                }
+                if (edgeMappingSection) {
+                    edgeMappingSection.style.display = 'none';
+                }
+            }
+        }
+        
+        // ==================== 新的映射配置功能 ====================
+        
+        // 获取当前工作表的数据
+        function getCurrentSheetData() {
+            const data = importState.parsedData;
+            if (!data) return null;
+            
+            if (data.fileType === 'excel') {
+                return data.sheets[importState.selectedSheet];
+            } else {
+                return {
+                    headers: data.headers,
+                    rows: data.rows,
+                    totalRows: data.totalRows,
+                    columnAnalysis: data.columnAnalysis
+                };
+            }
+        }
+        
+        // 渲染映射表格
+        function renderMappingTable(tableId, isNodePanel) {
+            const table = document.getElementById(tableId);
+            if (!table) return;
+            
+            const sheetData = getCurrentSheetData();
+            if (!sheetData || !sheetData.headers || sheetData.headers.length === 0) {
+                table.innerHTML = '<tr><td style="padding: 20px; text-align: center; color: #888;">暂无数据</td></tr>';
+                return;
+            }
+            
+            const headers = sheetData.headers;
+            const rows = sheetData.rows.slice(0, 10); // 只显示前10行
+            
+            // 构建表头HTML - 第一行：映射类型选择下拉框
+            let theadHtml = '<thead>';
+            
+            // 第一行：映射类型选择
+            theadHtml += '<tr class="mapping-header-row">';
+            theadHtml += '<th>#</th>';
+            
+            headers.forEach((header, index) => {
+                const selectOptions = buildMappingSelectOptions(header, isNodePanel, index);
+                theadHtml += `<th>${selectOptions}</th>`;
+            });
+            
+            theadHtml += '</tr>';
+            
+            // 第二行：原始列名
+            theadHtml += '<tr class="column-header-row">';
+            theadHtml += '<th>行号</th>';
+            
+            headers.forEach((header, index) => {
+                const mappingType = getColumnMappingType(header, isNodePanel);
+                const labelClass = mappingType ? `highlight-column ${mappingType}` : '';
+                theadHtml += `<th class="${labelClass}">${header || '(空列名)'}</th>`;
+            });
+            
+            theadHtml += '</tr></thead>';
+            
+            // 构建表体HTML
+            let tbodyHtml = '<tbody>';
+            
+            rows.forEach((row, rowIndex) => {
+                tbodyHtml += '<tr>';
+                tbodyHtml += `<td>${rowIndex + 1}</td>`;
+                
+                headers.forEach((header, colIndex) => {
+                    const mappingType = getColumnMappingType(header, isNodePanel);
+                    const cellClass = mappingType ? `highlight-column ${mappingType}` : '';
+                    const cellValue = row[header] !== undefined ? row[header] : '';
+                    tbodyHtml += `<td class="${cellClass}">${cellValue}</td>`;
                 });
                 
-                // 重置映射区域显示
-                document.getElementById('nodeMappingSection').style.display = 'block';
-                document.getElementById('edgeMappingSection').style.display = 'none';
+                tbodyHtml += '</tr>';
+            });
+            
+            // 添加总行数提示
+            tbodyHtml += `<tr><td colspan="${headers.length + 1}" style="padding: 10px; background-color: #f5f5f5; font-size: 0.85rem; color: #666; text-align: center;">共 ${sheetData.totalRows} 条记录（显示前 ${Math.min(10, rows.length)} 条）</td></tr>`;
+            
+            tbodyHtml += '</tbody>';
+            
+            table.innerHTML = theadHtml + tbodyHtml;
+            
+            // 绑定下拉框事件
+            bindMappingSelectEvents(isNodePanel);
+        }
+        
+        // 构建映射选择下拉框的选项
+        function buildMappingSelectOptions(header, isNodePanel, colIndex) {
+            const currentMapping = getColumnMappingType(header, isNodePanel);
+            
+            let options = [];
+            
+            if (isNodePanel) {
+                // 节点面板的选项
+                options = [
+                    { value: '', label: '不映射', selected: !currentMapping },
+                    { value: 'nodeId', label: '节点ID', selected: currentMapping === 'nodeId' },
+                    { value: 'nodeLabel', label: '节点名称', selected: currentMapping === 'nodeLabel' },
+                    { value: 'nodeColor', label: '节点颜色', selected: currentMapping === 'nodeColor' },
+                    { value: 'nodeRadius', label: '节点大小', selected: currentMapping === 'nodeRadius' }
+                ];
+            } else {
+                // 边面板的选项
+                options = [
+                    { value: '', label: '不映射', selected: !currentMapping },
+                    { value: 'edgeFrom', label: '起点节点', selected: currentMapping === 'edgeFrom' },
+                    { value: 'edgeTo', label: '终点节点', selected: currentMapping === 'edgeTo' },
+                    { value: 'edgeLabel', label: '边标签', selected: currentMapping === 'edgeLabel' }
+                ];
             }
+            
+            const selectClass = isNodePanel ? 'mapping-select-small node-type' : 'mapping-select-small edge-type';
+            
+            const optionsHtml = options.map(opt => 
+                `<option value="${opt.value}" ${opt.selected ? 'selected' : ''}>${opt.label}</option>`
+            ).join('');
+            
+            return `<select class="${selectClass}" data-header="${header}" data-panel="${isNodePanel ? 'node' : 'edge'}">
+                ${optionsHtml}
+            </select>`;
+        }
+        
+        // 获取列的映射类型
+        function getColumnMappingType(header, isNodePanel) {
+            const mapping = importState.mapping;
+            
+            if (isNodePanel) {
+                if (mapping.nodeId === header) return 'nodeId';
+                if (mapping.nodeLabel === header) return 'nodeLabel';
+                if (mapping.nodeColor === header) return 'nodeColor';
+                if (mapping.nodeRadius === header) return 'nodeRadius';
+            } else {
+                if (mapping.edgeFrom === header) return 'edgeFrom';
+                if (mapping.edgeTo === header) return 'edgeTo';
+                if (mapping.edgeLabel === header) return 'edgeLabel';
+            }
+            
+            return null;
+        }
+        
+        // 绑定映射选择下拉框事件
+        function bindMappingSelectEvents(isNodePanel) {
+            const panelId = isNodePanel ? 'nodeMappingTable' : 'edgeMappingTable';
+            const table = document.getElementById(panelId);
+            if (!table) return;
+            
+            const selects = table.querySelectorAll('select');
+            selects.forEach(select => {
+                select.onchange = (e) => {
+                    const header = e.target.dataset.header;
+                    const newValue = e.target.value;
+                    const isNode = e.target.dataset.panel === 'node';
+                    
+                    // 更新映射配置
+                    updateMappingConfig(header, newValue, isNode);
+                    
+                    // 重新渲染表格（更新高亮）
+                    renderMappingTable(panelId, isNodePanel);
+                    
+                    // 更新实时预览
+                    updateLivePreview();
+                };
+            });
+        }
+        
+        // 更新映射配置
+        function updateMappingConfig(header, newValue, isNode) {
+            const mapping = importState.mapping;
+            
+            // 首先清除该列的旧映射
+            if (isNode) {
+                if (mapping.nodeId === header) mapping.nodeId = '';
+                if (mapping.nodeLabel === header) mapping.nodeLabel = '';
+                if (mapping.nodeColor === header) mapping.nodeColor = '';
+                if (mapping.nodeRadius === header) mapping.nodeRadius = '';
+            } else {
+                if (mapping.edgeFrom === header) mapping.edgeFrom = '';
+                if (mapping.edgeTo === header) mapping.edgeTo = '';
+                if (mapping.edgeLabel === header) mapping.edgeLabel = '';
+            }
+            
+            // 设置新映射
+            if (newValue) {
+                mapping[newValue] = header;
+            }
+            
+            console.log('映射配置已更新:', mapping);
+        }
+        
+        // 更新映射状态指示
+        function updateMappingStatus() {
+            const statusElement = document.getElementById('columnMappingStatus');
+            if (!statusElement) return;
+            
+            const mapping = importState.mapping;
+            const dataType = importState.dataType;
+            
+            // 计算节点映射状态
+            let nodeMappedCount = 0;
+            let nodeRequiredCount = 0;
+            if (dataType === 'nodes' || dataType === 'mixed') {
+                nodeRequiredCount = 1; // 至少需要节点名称
+                if (mapping.nodeLabel) nodeMappedCount++;
+                if (mapping.nodeId) nodeMappedCount++;
+                if (mapping.nodeColor) nodeMappedCount++;
+                if (mapping.nodeRadius) nodeMappedCount++;
+            }
+            
+            // 计算边映射状态
+            let edgeMappedCount = 0;
+            let edgeRequiredCount = 0;
+            if (dataType === 'edges' || dataType === 'mixed') {
+                edgeRequiredCount = 2; // 需要起点和终点
+                if (mapping.edgeFrom) edgeMappedCount++;
+                if (mapping.edgeTo) edgeMappedCount++;
+                if (mapping.edgeLabel) edgeMappedCount++;
+            }
+            
+            // 更新状态显示
+            const nodeMappingDot = document.getElementById('nodeMappingDot');
+            const nodeMappingCount = document.getElementById('nodeMappingCount');
+            const edgeMappingDot = document.getElementById('edgeMappingDot');
+            const edgeMappingCount = document.getElementById('edgeMappingCount');
+            
+            if (nodeMappingCount) {
+                nodeMappingCount.textContent = `${nodeMappedCount}/${nodeRequiredCount || '可选'}`;
+            }
+            if (edgeMappingCount) {
+                edgeMappingCount.textContent = `${edgeMappedCount}/${edgeRequiredCount || '可选'}`;
+            }
+            
+            // 更新状态指示点颜色
+            if (nodeMappingDot) {
+                nodeMappingDot.className = 'mapping-status-dot';
+                if (dataType === 'nodes' || dataType === 'mixed') {
+                    if (nodeMappedCount >= nodeRequiredCount) {
+                        nodeMappingDot.classList.add('mapped');
+                    } else {
+                        nodeMappingDot.classList.add('unmapped');
+                    }
+                } else {
+                    nodeMappingDot.classList.add('optional');
+                }
+            }
+            
+            if (edgeMappingDot) {
+                edgeMappingDot.className = 'mapping-status-dot';
+                if (dataType === 'edges' || dataType === 'mixed') {
+                    if (edgeMappedCount >= edgeRequiredCount) {
+                        edgeMappingDot.classList.add('mapped');
+                    } else {
+                        edgeMappingDot.classList.add('unmapped');
+                    }
+                } else {
+                    edgeMappingDot.classList.add('optional');
+                }
+            }
+        }
+        
+        // ==================== 实时预览功能 ====================
+        
+        // 更新实时预览
+        async function updateLivePreview() {
+            const previewPanel = document.getElementById('livePreviewPanel');
+            const emptyPreview = document.getElementById('emptyPreview');
+            const connectionDiagram = document.getElementById('connectionDiagram');
+            
+            if (!previewPanel) return;
+            
+            const mapping = importState.mapping;
+            const dataType = importState.dataType;
+            
+            // 检查是否有足够的映射配置
+            let hasValidMapping = false;
+            
+            if (dataType === 'nodes') {
+                hasValidMapping = !!mapping.nodeLabel;
+            } else if (dataType === 'edges') {
+                hasValidMapping = !!mapping.edgeFrom && !!mapping.edgeTo;
+            } else if (dataType === 'mixed') {
+                hasValidMapping = !!mapping.nodeLabel || (!!mapping.edgeFrom && !!mapping.edgeTo);
+            }
+            
+            if (!hasValidMapping) {
+                // 显示空状态
+                if (emptyPreview) emptyPreview.style.display = 'flex';
+                if (connectionDiagram) connectionDiagram.style.display = 'none';
+                
+                // 更新统计
+                document.getElementById('previewNodeCount').textContent = '0';
+                document.getElementById('previewEdgeCount').textContent = '0';
+                return;
+            }
+            
+            // 隐藏空状态，显示预览
+            if (emptyPreview) emptyPreview.style.display = 'none';
+            if (connectionDiagram) connectionDiagram.style.display = 'flex';
+            
+            // 尝试调用后端API获取预览数据
+            try {
+                const sheetData = getCurrentSheetData();
+                if (!sheetData) return;
+                
+                const response = await fetch(`${API_BASE_URL}/api/data/convert`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({
+                        rows: sheetData.rows.slice(0, 20), // 只使用前20行进行预览
+                        mapping: mapping,
+                        dataType: dataType
+                    })
+                });
+                
+                const result = await response.json();
+                
+                if (result.success) {
+                    // 更新统计
+                    document.getElementById('previewNodeCount').textContent = result.data.totalNodes || 0;
+                    document.getElementById('previewEdgeCount').textContent = result.data.totalEdges || 0;
+                    
+                    // 渲染连接关系示意图
+                    renderConnectionDiagram(result.data.nodes || [], result.data.edges || []);
+                }
+            } catch (error) {
+                console.error('获取预览数据失败:', error);
+                // 不显示错误，保持空状态
+            }
+        }
+        
+        // 渲染连接关系示意图
+        function renderConnectionDiagram(nodes, edges) {
+            const fromNodeBubbles = document.getElementById('fromNodeBubbles');
+            const toNodeBubbles = document.getElementById('toNodeBubbles');
+            const edgeLines = document.getElementById('edgeLines');
+            const toNodeSection = document.getElementById('toNodeSection');
+            
+            if (!fromNodeBubbles || !edgeLines) return;
+            
+            const dataType = importState.dataType;
+            
+            // 清空现有内容
+            fromNodeBubbles.innerHTML = '';
+            edgeLines.innerHTML = '';
+            
+            if (toNodeBubbles) toNodeBubbles.innerHTML = '';
+            if (toNodeSection) toNodeSection.style.display = 'none';
+            
+            if (dataType === 'nodes') {
+                // 节点数据模式：显示节点气泡
+                const sampleNodes = nodes.slice(0, 8);
+                
+                sampleNodes.forEach((node, index) => {
+                    const bubble = document.createElement('div');
+                    bubble.className = 'node-bubble sample';
+                    bubble.title = node.label || `节点${index + 1}`;
+                    bubble.textContent = (node.label || 'N').substring(0, 1);
+                    fromNodeBubbles.appendChild(bubble);
+                });
+                
+                // 如果节点超过8个，显示更多指示
+                if (nodes.length > 8) {
+                    const moreBubble = document.createElement('div');
+                    moreBubble.className = 'node-bubble sample';
+                    moreBubble.textContent = `+${nodes.length - 8}`;
+                    moreBubble.title = `还有 ${nodes.length - 8} 个节点`;
+                    fromNodeBubbles.appendChild(moreBubble);
+                }
+                
+            } else if (dataType === 'edges' || dataType === 'mixed') {
+                // 边数据模式：显示边列表
+                
+                // 显示起点节点气泡
+                const fromNodeIds = new Set();
+                const toNodeIds = new Set();
+                
+                edges.forEach(edge => {
+                    fromNodeIds.add(edge.from);
+                    toNodeIds.add(edge.to);
+                });
+                
+                // 渲染起点节点
+                const sampleFromNodes = nodes.filter(n => fromNodeIds.has(n.id)).slice(0, 5);
+                sampleFromNodes.forEach((node, index) => {
+                    const bubble = document.createElement('div');
+                    bubble.className = 'node-bubble from';
+                    bubble.title = node.label || `节点${index + 1}`;
+                    bubble.textContent = (node.label || 'F').substring(0, 1);
+                    fromNodeBubbles.appendChild(bubble);
+                });
+                
+                // 显示终点节点区域
+                if (toNodeSection && toNodeBubbles) {
+                    toNodeSection.style.display = 'flex';
+                    
+                    const sampleToNodes = nodes.filter(n => toNodeIds.has(n.id)).slice(0, 5);
+                    sampleToNodes.forEach((node, index) => {
+                        const bubble = document.createElement('div');
+                        bubble.className = 'node-bubble to';
+                        bubble.title = node.label || `节点${index + 1}`;
+                        bubble.textContent = (node.label || 'T').substring(0, 1);
+                        toNodeBubbles.appendChild(bubble);
+                    });
+                }
+                
+                // 渲染边列表（最多5条）
+                const sampleEdges = edges.slice(0, 5);
+                sampleEdges.forEach((edge, index) => {
+                    const fromNode = nodes.find(n => n.id === edge.from);
+                    const toNode = nodes.find(n => n.id === edge.to);
+                    
+                    const edgeLine = document.createElement('div');
+                    edgeLine.className = 'edge-line';
+                    edgeLine.innerHTML = `
+                        <span class="edge-dot"></span>
+                        <span>${fromNode?.label || edge.from?.substring(0, 8) || '?'} → ${toNode?.label || edge.to?.substring(0, 8) || '?'}</span>
+                        ${edge.label ? `<span class="edge-label-text">(${edge.label})</span>` : ''}
+                    `;
+                    edgeLines.appendChild(edgeLine);
+                });
+                
+                // 如果边超过5条，显示更多指示
+                if (edges.length > 5) {
+                    const moreLine = document.createElement('div');
+                    moreLine.className = 'edge-line';
+                    moreLine.innerHTML = `
+                        <span class="edge-dot"></span>
+                        <span>... 还有 ${edges.length - 5} 条边</span>
+                    `;
+                    edgeLines.appendChild(moreLine);
+                }
+            }
+        }
+        
+        // ==================== 步骤3预览Canvas功能 ====================
+        
+        // 初始化预览Canvas
+        function initPreviewCanvas() {
+            const canvas = document.getElementById('previewCanvas');
+            if (!canvas) return;
+            
+            const container = canvas.parentElement;
+            canvas.width = container.clientWidth;
+            canvas.height = container.clientHeight;
+            
+            previewCanvasCtx = canvas.getContext('2d');
+        }
+        
+        // 渲染预览图谱
+        function renderPreviewGraph(nodes, edges) {
+            const canvas = document.getElementById('previewCanvas');
+            if (!canvas) return;
+            
+            // 初始化Canvas
+            if (!previewCanvasCtx) {
+                initPreviewCanvas();
+            }
+            
+            const ctx = previewCanvasCtx;
+            const width = canvas.width;
+            const height = canvas.height;
+            
+            // 清空画布
+            ctx.clearRect(0, 0, width, height);
+            
+            if (nodes.length === 0 && edges.length === 0) {
+                // 显示空状态
+                ctx.fillStyle = '#999';
+                ctx.font = '14px sans-serif';
+                ctx.textAlign = 'center';
+                ctx.fillText('暂无预览数据', width / 2, height / 2);
+                return;
+            }
+            
+            // 计算缩放比例，使图谱适应Canvas
+            const padding = 40;
+            const allX = nodes.map(n => n.x);
+            const allY = nodes.map(n => n.y);
+            
+            const minX = Math.min(...allX);
+            const maxX = Math.max(...allX);
+            const minY = Math.min(...allY);
+            const maxY = Math.max(...allY);
+            
+            const graphWidth = maxX - minX + 100;
+            const graphHeight = maxY - minY + 100;
+            
+            const scaleX = (width - padding * 2) / graphWidth;
+            const scaleY = (height - padding * 2) / graphHeight;
+            const scale = Math.min(scaleX, scaleY, 1); // 最大缩放1.0
+            
+            const offsetX = padding - minX * scale;
+            const offsetY = padding - minY * scale;
+            
+            // 绘制边
+            ctx.strokeStyle = '#95a5a6';
+            ctx.lineWidth = 2;
+            
+            edges.forEach(edge => {
+                const fromNode = nodes.find(n => n.id === edge.from);
+                const toNode = nodes.find(n => n.id === edge.to);
+                
+                if (fromNode && toNode) {
+                    const fromX = fromNode.x * scale + offsetX;
+                    const fromY = fromNode.y * scale + offsetY;
+                    const toX = toNode.x * scale + offsetX;
+                    const toY = toNode.y * scale + offsetY;
+                    
+                    ctx.beginPath();
+                    ctx.moveTo(fromX, fromY);
+                    ctx.lineTo(toX, toY);
+                    ctx.stroke();
+                    
+                    // 绘制边标签
+                    if (edge.label) {
+                        const midX = (fromX + toX) / 2;
+                        const midY = (fromY + toY) / 2;
+                        
+                        ctx.fillStyle = '#666';
+                        ctx.font = '10px sans-serif';
+                        ctx.textAlign = 'center';
+                        ctx.fillText(edge.label, midX, midY - 5);
+                    }
+                }
+            });
+            
+            // 绘制节点
+            nodes.forEach(node => {
+                const x = node.x * scale + offsetX;
+                const y = node.y * scale + offsetY;
+                const radius = Math.max(10, (node.radius || 30) * scale);
+                
+                // 绘制节点阴影
+                ctx.beginPath();
+                ctx.arc(x + 2, y + 2, radius, 0, Math.PI * 2);
+                ctx.fillStyle = 'rgba(0, 0, 0, 0.1)';
+                ctx.fill();
+                
+                // 绘制节点本体
+                ctx.beginPath();
+                ctx.arc(x, y, radius, 0, Math.PI * 2);
+                ctx.fillStyle = node.color || '#3498db';
+                ctx.fill();
+                ctx.strokeStyle = 'rgba(0, 0, 0, 0.2)';
+                ctx.lineWidth = 1;
+                ctx.stroke();
+                
+                // 绘制节点标签
+                if (node.label) {
+                    ctx.fillStyle = '#fff';
+                    ctx.font = `${Math.max(8, radius * 0.4)}px sans-serif`;
+                    ctx.textAlign = 'center';
+                    ctx.textBaseline = 'middle';
+                    ctx.fillText(node.label.substring(0, 4), x, y);
+                }
+            });
         }
         
         // 调整导入弹窗布局
@@ -3763,17 +5073,21 @@
             }
         }
         
-        // 初始化映射下拉框
+        // 初始化映射下拉框（新版）
         function initMappingSelects() {
             const data = importState.parsedData;
-            let headers = [];
             let columnAnalysis = null;
             
             if (data.fileType === 'json') {
                 // JSON 格式不需要映射配置，直接使用数据
-                document.getElementById('dataTypeSelector').style.display = 'none';
-                document.getElementById('nodeMappingSection').style.display = 'none';
-                document.getElementById('edgeMappingSection').style.display = 'none';
+                const dataTypeSelector = document.getElementById('dataTypeSelectorEnhanced');
+                if (dataTypeSelector) dataTypeSelector.style.display = 'none';
+                
+                const mappingContainer = document.getElementById('mappingContainer');
+                if (mappingContainer) mappingContainer.style.display = 'none';
+                
+                const livePreviewPanel = document.getElementById('livePreviewPanel');
+                if (livePreviewPanel) livePreviewPanel.style.display = 'none';
                 
                 // 直接使用解析的数据
                 importState.convertedNodes = data.nodes || [];
@@ -3783,93 +5097,143 @@
             }
             
             // CSV/Excel 格式需要映射配置
-            document.getElementById('dataTypeSelector').style.display = 'flex';
+            const dataTypeSelector = document.getElementById('dataTypeSelectorEnhanced');
+            if (dataTypeSelector) {
+                dataTypeSelector.style.display = 'flex';
+            }
             
+            // 获取列分析
             if (data.fileType === 'excel') {
                 const sheetData = data.sheets[importState.selectedSheet];
-                headers = sheetData.headers || [];
                 columnAnalysis = sheetData.columnAnalysis;
             } else {
-                headers = data.headers || [];
                 columnAnalysis = data.columnAnalysis;
             }
             
-            // 填充所有下拉框
-            const selectIds = [
-                'nodeIdSelect', 'nodeLabelSelect', 'nodeColorSelect', 'nodeRadiusSelect',
-                'edgeFromSelect', 'edgeToSelect', 'edgeLabelSelect'
-            ];
-            
-            selectIds.forEach(id => {
-                const select = document.getElementById(id);
-                if (!select) return;
-                
-                // 保留默认选项
-                const defaultOption = select.querySelector('option[value=""]');
-                const defaultHtml = defaultOption ? defaultOption.outerHTML : '';
-                
-                select.innerHTML = defaultHtml + headers.map(h => 
-                    `<option value="${h}">${h || '(空列名)'}</option>`
-                ).join('');
-            });
-            
             // 根据列分析自动选择映射
             if (columnAnalysis) {
+                // 重置映射
+                importState.mapping = {
+                    nodeId: '',
+                    nodeLabel: '',
+                    nodeColor: '',
+                    nodeRadius: '',
+                    edgeFrom: '',
+                    edgeTo: '',
+                    edgeLabel: ''
+                };
+                
                 // 节点标签
                 if (columnAnalysis.possibleNodeLabelColumns && columnAnalysis.possibleNodeLabelColumns.length > 0) {
-                    document.getElementById('nodeLabelSelect').value = columnAnalysis.possibleNodeLabelColumns[0];
+                    importState.mapping.nodeLabel = columnAnalysis.possibleNodeLabelColumns[0];
                 }
                 
                 // 节点ID
                 if (columnAnalysis.possibleNodeIdColumns && columnAnalysis.possibleNodeIdColumns.length > 0) {
-                    document.getElementById('nodeIdSelect').value = columnAnalysis.possibleNodeIdColumns[0];
+                    importState.mapping.nodeId = columnAnalysis.possibleNodeIdColumns[0];
                 }
                 
                 // 边的起点和终点
                 if (columnAnalysis.possibleFromColumns && columnAnalysis.possibleFromColumns.length > 0) {
-                    document.getElementById('edgeFromSelect').value = columnAnalysis.possibleFromColumns[0];
+                    importState.mapping.edgeFrom = columnAnalysis.possibleFromColumns[0];
                 }
                 if (columnAnalysis.possibleToColumns && columnAnalysis.possibleToColumns.length > 0) {
-                    document.getElementById('edgeToSelect').value = columnAnalysis.possibleToColumns[0];
+                    importState.mapping.edgeTo = columnAnalysis.possibleToColumns[0];
                 }
                 
                 // 边标签
                 if (columnAnalysis.possibleEdgeLabelColumns && columnAnalysis.possibleEdgeLabelColumns.length > 0) {
-                    document.getElementById('edgeLabelSelect').value = columnAnalysis.possibleEdgeLabelColumns[0];
+                    importState.mapping.edgeLabel = columnAnalysis.possibleEdgeLabelColumns[0];
                 }
                 
                 // 颜色
                 if (columnAnalysis.possibleColorColumns && columnAnalysis.possibleColorColumns.length > 0) {
-                    document.getElementById('nodeColorSelect').value = columnAnalysis.possibleColorColumns[0];
+                    importState.mapping.nodeColor = columnAnalysis.possibleColorColumns[0];
                 }
                 
                 // 大小
                 if (columnAnalysis.possibleRadiusColumns && columnAnalysis.possibleRadiusColumns.length > 0) {
-                    document.getElementById('nodeRadiusSelect').value = columnAnalysis.possibleRadiusColumns[0];
+                    importState.mapping.nodeRadius = columnAnalysis.possibleRadiusColumns[0];
                 }
+            }
+            
+            // 显示映射容器
+            const mappingContainer = document.getElementById('mappingContainer');
+            const columnMappingStatus = document.getElementById('columnMappingStatus');
+            const livePreviewPanel = document.getElementById('livePreviewPanel');
+            
+            if (mappingContainer) {
+                mappingContainer.style.display = 'flex';
+            }
+            if (columnMappingStatus) {
+                columnMappingStatus.style.display = 'flex';
+            }
+            if (livePreviewPanel) {
+                livePreviewPanel.style.display = 'block';
+            }
+            
+            // 渲染映射表格
+            updateMappingPanelsDisplay();
+            renderMappingTable('nodeMappingTable', true);
+            renderMappingTable('edgeMappingTable', false);
+            
+            // 更新状态和预览
+            updateMappingStatus();
+            updateLivePreview();
+        }
+        
+        // 更新映射面板显示
+        function updateMappingPanelsDisplay() {
+            const nodePanel = document.getElementById('nodeMappingPanel');
+            const edgePanel = document.getElementById('edgeMappingPanel');
+            const connector = document.getElementById('mappingConnector');
+            const dataType = importState.dataType;
+            
+            if (dataType === 'nodes') {
+                if (nodePanel) nodePanel.style.display = 'flex';
+                if (edgePanel) edgePanel.style.display = 'none';
+                if (connector) connector.style.display = 'none';
+            } else if (dataType === 'edges') {
+                if (nodePanel) nodePanel.style.display = 'none';
+                if (edgePanel) edgePanel.style.display = 'flex';
+                if (connector) connector.style.display = 'none';
+            } else if (dataType === 'mixed') {
+                if (nodePanel) nodePanel.style.display = 'flex';
+                if (edgePanel) edgePanel.style.display = 'flex';
+                if (connector) connector.style.display = 'flex';
             }
         }
         
-        // 切换数据类型
+        // 切换数据类型（新版）
         function setDataType(type) {
             importState.dataType = type;
             
-            // 更新UI
-            document.querySelectorAll('.data-type-option').forEach(opt => {
-                opt.classList.toggle('active', opt.dataset.type === type);
-            });
-            
-            // 显示/隐藏对应的映射区域
-            if (type === 'nodes') {
-                document.getElementById('nodeMappingSection').style.display = 'block';
-                document.getElementById('edgeMappingSection').style.display = 'none';
-            } else if (type === 'edges') {
-                document.getElementById('nodeMappingSection').style.display = 'none';
-                document.getElementById('edgeMappingSection').style.display = 'block';
-            } else if (type === 'mixed') {
-                document.getElementById('nodeMappingSection').style.display = 'block';
-                document.getElementById('edgeMappingSection').style.display = 'block';
+            // 更新新版UI
+            const dataTypeCards = document.querySelectorAll('.data-type-card');
+            if (dataTypeCards.length > 0) {
+                dataTypeCards.forEach(card => {
+                    card.classList.toggle('active', card.dataset.type === type);
+                });
             }
+            
+            // 兼容旧版UI
+            const dataTypeOptions = document.querySelectorAll('.data-type-option');
+            if (dataTypeOptions.length > 0) {
+                dataTypeOptions.forEach(opt => {
+                    opt.classList.toggle('active', opt.dataset.type === type);
+                });
+            }
+            
+            // 更新映射面板显示
+            updateMappingPanelsDisplay();
+            
+            // 重新渲染表格（如果有新列分析，可能需要重新自动映射）
+            renderMappingTable('nodeMappingTable', true);
+            renderMappingTable('edgeMappingTable', false);
+            
+            // 更新状态和预览
+            updateMappingStatus();
+            updateLivePreview();
         }
         
         // 准备导入摘要
@@ -3877,7 +5241,10 @@
             const data = importState.parsedData;
             
             // 更新文件名称
-            document.getElementById('summaryFileName').textContent = data.fileName || importState.selectedFile?.name || '';
+            const summaryFileName = document.getElementById('summaryFileName');
+            if (summaryFileName) {
+                summaryFileName.textContent = data.fileName || importState.selectedFile?.name || '';
+            }
             
             // 更新数据类型
             const typeLabels = {
@@ -3885,27 +5252,25 @@
                 edges: '边数据',
                 mixed: '混合数据'
             };
-            document.getElementById('summaryDataType').textContent = data.fileType === 'json' ? 'JSON 格式' : typeLabels[importState.dataType];
+            const summaryDataType = document.getElementById('summaryDataType');
+            if (summaryDataType) {
+                summaryDataType.textContent = data.fileType === 'json' ? 'JSON 格式' : typeLabels[importState.dataType];
+            }
             
             // 如果是 JSON 格式，直接使用已解析的数据
             if (data.fileType === 'json') {
-                document.getElementById('summaryNodeCount').textContent = importState.convertedNodes.length;
-                document.getElementById('summaryEdgeCount').textContent = importState.convertedEdges.length;
+                const summaryNodeCount = document.getElementById('summaryNodeCount');
+                const summaryEdgeCount = document.getElementById('summaryEdgeCount');
+                if (summaryNodeCount) summaryNodeCount.textContent = importState.convertedNodes.length;
+                if (summaryEdgeCount) summaryEdgeCount.textContent = importState.convertedEdges.length;
+                
+                // 渲染预览图谱
+                renderPreviewGraph(importState.convertedNodes, importState.convertedEdges);
                 return;
             }
             
-            // 收集映射配置
-            const mapping = {
-                nodeId: document.getElementById('nodeIdSelect').value,
-                nodeLabel: document.getElementById('nodeLabelSelect').value,
-                nodeColor: document.getElementById('nodeColorSelect').value,
-                nodeRadius: document.getElementById('nodeRadiusSelect').value,
-                edgeFrom: document.getElementById('edgeFromSelect').value,
-                edgeTo: document.getElementById('edgeToSelect').value,
-                edgeLabel: document.getElementById('edgeLabelSelect').value
-            };
-            
-            importState.mapping = mapping;
+            // 使用 importState.mapping 中的映射配置
+            const mapping = importState.mapping;
             
             // 验证必要的映射
             if (importState.dataType === 'nodes' || importState.dataType === 'mixed') {
@@ -3957,8 +5322,13 @@
                 importState.convertedEdges = result.data.edges || [];
                 
                 // 更新摘要
-                document.getElementById('summaryNodeCount').textContent = result.data.totalNodes || 0;
-                document.getElementById('summaryEdgeCount').textContent = result.data.totalEdges || 0;
+                const summaryNodeCount = document.getElementById('summaryNodeCount');
+                const summaryEdgeCount = document.getElementById('summaryEdgeCount');
+                if (summaryNodeCount) summaryNodeCount.textContent = result.data.totalNodes || 0;
+                if (summaryEdgeCount) summaryEdgeCount.textContent = result.data.totalEdges || 0;
+                
+                // 渲染预览图谱
+                renderPreviewGraph(importState.convertedNodes, importState.convertedEdges);
                 
             } catch (error) {
                 console.error('转换数据失败:', error);
@@ -4089,7 +5459,14 @@
             }
         });
         
-        // 数据类型选择事件
+        // 数据类型选择事件（新版卡片）
+        document.querySelectorAll('.data-type-card').forEach(card => {
+            card.addEventListener('click', () => {
+                setDataType(card.dataset.type);
+            });
+        });
+        
+        // 数据类型选择事件（兼容旧版选项）
         document.querySelectorAll('.data-type-option').forEach(option => {
             option.addEventListener('click', () => {
                 setDataType(option.dataset.type);
